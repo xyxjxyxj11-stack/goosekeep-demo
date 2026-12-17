@@ -1,0 +1,7 @@
+{
+  "description":"鹅堡学院 本地试玩",
+  "compileType":"game",
+  "appid":"touristappid",
+  "projectname":"goosekeep-academy",
+  "setting":{"es6":false,"minified":false,"urlCheck":true}
+}
