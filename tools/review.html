@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>鹅堡学院 · 五科题库审校</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f1e9;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;color:#18343e}
+header{background:#173c50;color:#fff9e3;border-bottom:5px solid #d9943c}
+.wrap{max-width:1040px;margin:auto;padding:28px clamp(14px,4vw,40px)}
+.brand{font-weight:bold;color:#ffd884;letter-spacing:1px}
+h1{font-size:clamp(24px,5vw,37px);line-height:1.28;margin:10px 0}
+header p{max-width:760px;margin:8px 0 0;color:#e1eff1}
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input,select,button,textarea{font:inherit;color:inherit;border:1px solid #c3c6b9;border-radius:8px;background:#fff;padding:9px 11px;max-width:100%}
+button,select,summary{cursor:pointer}
+button{background:#196456;border-color:#196456;color:white;font-weight:650}
+button:hover{background:#0a4d43}
+input{flex:auto;min-width:150px}
+textarea{display:block;min-height:42px;width:100%;font-size:14px;background:#f9faf6;resize:vertical}
+article{margin:15px 0 0;padding:19px clamp(14px,3.5vw,28px);background:#fffefa;border-radius:16px;border:1px solid #e1dbc8;box-shadow:0 3px 0 #ebe6da;break-inside:avoid}
+.meta{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;font-size:13px;color:#62726b}
+.meta strong{color:#155f5d}
+h2{font-size:17px;line-height:1.5;margin:.55em 0 .7em;overflow-wrap:anywhere}
+ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:5px 22px;margin:10px 0 14px;padding-left:24px}
+li{padding-left:3px;overflow-wrap:anywhere}
+summary{font-weight:bold;color:#1b6f61}
+details p{margin:4px 0 14px}
+b{color:#93531b}
+#count{margin:19px 0 0;font-size:14px;font-weight:700}
+#list:empty::before{content:"没有匹配的题目";display:block;padding:28px 0}
+.edit{margin-top:14px;display:flex;gap:9px;align-items:start}
+.edit select{font-size:14px;padding:9px 5px}
+#more{margin-top:20px;text-align:center}
+@media (max-width:420px){ol{display:block}.edit{flex-direction:column}.edit select{width:100%}}
+@media print{nav,.edit,#more{display:none}body{background:white}article{box-shadow:none;padding:10px}}
+</style></head>
+<body>
+<header><div class="wrap">
+<div class="brand">鹅堡学院　/　Edexcel IAL</div>
+<h1>五科题库审校</h1>
+<p>按科目、单元和难度检查英文题目与中文解析。每份可变模板展示一组样例。审校状态和备注保存在此浏览器，导出后可交给维护者核对。修改这里的备注不会改变游戏判分。</p>
+</div></header>
+<main class="wrap">
+<nav aria-label="筛选题目">
+<select id="course" aria-label="选择学科"></select>
+<select id="unit" aria-label="选择单元"></select>
+<select id="level" aria-label="难度"></select>
+<select id="review" aria-label="审校进度"></select>
+<input type="search" id="find" placeholder="搜索题干、选项或编号" aria-label="搜索题目">
+<button id="export">导出审校记录</button>
+</nav>
+<p id="count" role="status"></p>
+<div id="list"></div>
+<div id="more"></div>
+</main>
+<script>
+'use strict'
+const data=/*QUESTION_BANK*/
+const by=id=>document.getElementById(id),key='goosekeep.notes.1'
+let notes={},shown=15
+try{notes=JSON.parse(localStorage.getItem(key)||'{}')}catch{}
+const labels=['待审校','已核对','建议修订']
+const state=r=>notes[r.num]?.label||labels[0]
+const el=(tag,value,parent)=>{
+  const e=document.createElement(tag)
+  if(value!==undefined)e.textContent=value
+  if(parent)parent.appendChild(e)
+  return e
+}
+function options(sel,title,values){
+  sel.replaceChildren()
+  if(title)sel.add(new Option(title,''))
+  for(const v of new Set(values))sel.add(new Option(v,v))
+}
+options(by('course'),'全部学科',data.map(r=>r.course))
+options(by('level'),'全部难度',['短题','进阶题'])
+options(by('review'),'全部状态',labels)
+function units(){
+  const c=by('course').value
+  options(by('unit'),'全部单元',data.filter(r=>!c||r.course===c).map(r=>r.stage+' · '+r.unit))
+}
+function save(r,label,note){
+  notes[r.num]={label,note}
+  try{localStorage.setItem(key,JSON.stringify(notes));updateCount()}
+  catch{by('count').textContent='当前无法保存到浏览器，请在关闭页面前导出记录。'}
+}
+function item(r){
+  const a=el('article',undefined,by('list')),meta=el('div',undefined,a)
+  meta.className='meta'
+  el('strong',r.course+' · '+r.stage+' · '+r.unit,meta)
+  el('span',r.num+'　'+r.level+(r.variable?'　可变参数':''),meta)
+  el('h2',r.stem,a).lang='en'
+  const ol=el('ol',undefined,a)
+  ol.type='A';ol.lang='en'
+  for(const opt of r.options)el('li',opt,ol)
+  const d=el('details',undefined,a)
+  el('summary','查看答案与解析',d)
+  el('b','ABCD'[r.key]+'　'+r.options[r.key],d)
+  el('p',r.why,d)
+  const edit=el('div',undefined,a);edit.className='edit'
+  const sel=el('select',undefined,edit);sel.setAttribute('aria-label',r.num+' 审校状态')
+  options(sel,'',labels);sel.value=state(r)
+  const note=el('textarea',undefined,edit);note.rows=1
+  note.placeholder='备注或修订建议';note.setAttribute('aria-label',r.num+' 备注')
+  note.value=notes[r.num]?.note||''
+  sel.onchange=()=>{save(r,sel.value,note.value);if(by('review').value)draw()}
+  note.oninput=()=>save(r,sel.value,note.value)
+}
+function selected(){
+  const c=by('course').value,u=by('unit').value,l=by('level').value,r=by('review').value,s=by('find').value.trim().toLowerCase()
+  return data.filter(a=>(!c||a.course===c)&&(!u||u===a.stage+' · '+a.unit)&&(!l||a.level===l)&&(!r||state(a)===r)&&
+    (!s||[a.num,a.stem,...a.options,a.why].join(' ').toLowerCase().includes(s)))
+}
+function updateCount(){
+  by('count').textContent='匹配 '+selected().length+' / '+data.length+'　·　全库已核对 '+data.filter(r=>state(r)===labels[1]).length+
+    '　·　建议修订 '+data.filter(r=>state(r)===labels[2]).length
+}
+function draw(){
+  const a=selected()
+  updateCount();by('list').replaceChildren()
+  a.slice(0,shown).forEach(item)
+  by('more').replaceChildren()
+  if(a.length>shown)el('button','显示更多题目',by('more')).onclick=()=>{shown+=25;draw()}
+}
+by('export').onclick=()=>{
+  const results=data.filter(r=>notes[r.num]).map(r=>({id:r.num,subject:r.course,unit:r.unit,stem:r.stem,...notes[r.num]}))
+  const blob=new Blob([JSON.stringify({sampleSeed:42,records:results},null,2)],{type:'application/json'})
+  const a=document.createElement('a');a.download='goosekeep-review.json';a.href=URL.createObjectURL(blob);a.click()
+  setTimeout(()=>URL.revokeObjectURL(a.href),500)
+}
+for(const id of ['course','unit','level','review','find'])by(id).oninput=()=>{if(id==='course')units();shown=15;draw()}
+units();draw()
+</script></body></html>
