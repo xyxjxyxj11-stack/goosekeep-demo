@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.work/
+.local/
+*.log
+*.sqlite*
+*.db*
+project.private.config.json
+.env*
+*.local.*
+.DS_Store
+*.zip
+PROGRESS.md
+*.pem
+*.key
+*.p12
+*.pfx

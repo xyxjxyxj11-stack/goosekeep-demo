@@ -1,0 +1,35 @@
+{
+  "name": "goosekeep-academy",
+  "private": true,
+  "version": "0.3.0",
+  "description": "鹅堡学院 · AS / A2 建城与异步冒险",
+  "type": "module",
+  "scripts": {
+    "models": "node tools/export-models.mjs",
+    "art": "node tools/render-art.mjs",
+    "build": "node tools/build.mjs && node tools/review.mjs",
+    "review": "node tools/review.mjs",
+    "pages": "node tools/build.mjs && node tools/pages.mjs",
+    "test:3d": "node test/three.mjs",
+    "test:pages": "node test/pages.mjs",
+    "dev": "node tools/build.mjs && node dist/server.cjs",
+    "start": "node dist/server.cjs",
+    "preview": "node tools/preview.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node tools/test.mjs",
+    "smoke": "node test/browser.mjs",
+    "verify": "pnpm run typecheck && pnpm run build && pnpm run test && pnpm run smoke"
+  },
+  "engines": {
+    "node": ">=22.13"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "^1.56.0",
+    "qrcode-generator": "2.0.4",
+    "sharp": "0.35.6",
+    "typescript": "5.9.3"
+  },
+  "packageManager": "pnpm@11.25.0"
+}
