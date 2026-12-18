@@ -1,0 +1,68 @@
+# 鹅堡学院 0.3.0 部署指南
+
+[在线试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/) · [热气球巡游](https://xyxjxyxj11-stack.github.io/goosekeep-demo/?tour=1) · [玩法与工程说明](README.md)
+
+## 先选交付目标
+
+| 目标 | 要用的内容 | 如何启动 |
+| --- | --- | --- |
+| 公开试玩 | `release/pages/` | 将目录里的 `index.html` 和 `.nojekyll` 放入静态站点发布目录 |
+| 在 Mac 上体验 | `dist/index.html` | 解压后双击，或在工程根目录执行 `open dist/index.html` |
+| 同一台电脑或可信局域网多人测试 | `dist/` | 使用 Node.js 24 运行下方测试服命令 |
+| 微信小游戏调试 | `dist/wechat/` | 在微信开发者工具中按「小游戏」导入 |
+| 修改规则、模型或题库 | 工程源码和锁文件 | 按下方命令安装依赖并构建 |
+
+## 公开静态试玩
+
+1. 在解压后的工程里找到 `release/pages/index.html`。这个网页已经内嵌了图片、音效、题库和前端代码，无需安装依赖。单独收到 Pages 压缩包时，解压后用最外层的 `index.html`。
+2. 先保留目标站点的旧文件。把 **发布目录内的文件** 传到网站目标路径。网站首页和子目录均可。使用 GitHub Pages 时保留隐藏文件 `.nojekyll`。不用把整个工程设为网站根目录。
+3. 用浏览器打开部署地址。用全新的浏览器会话再打开带 `?tour=1` 的地址，检查热气球飞行和夜景。已有进度时会先恢复未完成的战斗或答题。WebGL 不可用或选择省电模式时，观景会隐藏。
+4. 走一遍「学院 → 混合练习」和「出征 → 早八面包镇 → 金库 → 出发」，刷新检查答题进度和一星战局。若要回滚，恢复旧发布目录即可。
+
+网页进度保存在当前浏览器中。换设备、换站点域名或清除网站数据后，旧存档不会自动转移。公开版本为单机试玩，同机可切换城主。题库随客户端分发，适合练习。
+
+## 从源码重建
+
+在含 `package.json` 的目录中操作。建议用 Node.js 24 和 pnpm 11.25.0。macOS、Linux 可用下列命令。Windows 下可将 `pnpm` 换成 `pnpm.cmd`。
+
+```sh
+node --version
+pnpm --version
+pnpm install --frozen-lockfile
+pnpm run typecheck
+pnpm run build
+pnpm test
+pnpm run pages
+```
+
+`build` 输出离线网页、测试服、微信工程和 `review/index.html` 题库审校页。`pages` 重新生成公开试玩文件。原始资源位于 `art/diorama/`，常规构建不需要重画或安装建模软件。切换设备时在新机器上安装依赖，避免复制其他系统的 `node_modules`。
+
+浏览器测试需要本机 Chrome 或 Edge。Mac 上可使用默认安装的 Google Chrome，其他安装位置可通过 `GOOSE_BROWSER` 指定浏览器可执行文件。完成上面的构建后可运行以下检查。
+
+```sh
+pnpm run smoke
+pnpm run test:pages
+pnpm run test:3d
+```
+
+## 多人测试服
+
+工程随包提供已打包的 Node.js 服务。启动预编译版只需要 Node.js 24，默认监听本机。
+
+```sh
+node dist/server.cjs
+```
+
+打开 [本机游戏](http://127.0.0.1:8787/)，[健康检查](http://127.0.0.1:8787/health) 应返回 `{"ok":true}`。按 Ctrl+C 停止。在可信私人局域网演示多人玩法时，停止前一个进程后执行下方命令，在主机打开 [邀请页](http://127.0.0.1:8787/join)。
+
+```sh
+node dist/server.cjs --lan
+```
+
+`PORT` 可指定端口。`GOOSE_DATA` 可指定数据目录，默认使用 `.local/`。升级测试服前先停止进程并备份该目录。数据库、玩家身份和私有配置请留在本机，交付包不含这些数据。
+
+当前测试服使用 HTTP、匿名测试身份和本地 SQLite，仅供可信网络内部演示。**请勿直接暴露到公网。** 公网联机仍需单独设计身份验证、加密连接、数据保护、反滥用、备份和运维。
+
+## 微信工程
+
+默认使用 `touristappid` 和本机存档。需要修改时，在自己的开发环境配置 `wechat/project.config.json` 和 `wechat/config.js` 后重建。不要提交实际凭据。现阶段只做过浏览器接口模拟，微信开发者工具、手机真机与正式上架流程仍需单独验证。

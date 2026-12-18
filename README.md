@@ -1,0 +1,26 @@
+# 鹅堡学院 · Goosekeep Academy
+
+[在线试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/) · [热气球巡游](https://xyxjxyxj11-stack.github.io/goosekeep-demo/?tour=1) · [下载完整工程](https://github.com/xyxjxyxj11-stack/goosekeep-demo/raw/refs/heads/main/Goosekeep-0.3.0.zip) · [部署指南](DEPLOY.md)
+
+建造一座 9 × 9 的海岛城堡，带一队鹅闯金库、夺校旗。游戏把 A Level 数学、物理、化学、会计和经济练习融入攻城和建筑解锁。网页试玩免费，进度保存在当前浏览器。
+
+## 获取 0.3.0
+
+| 用途 | 材料 | 使用方式 |
+| --- | --- | --- |
+| 二次开发或部署交接 | [完整工程 ZIP，约 19 MB](https://github.com/xyxjxyxj11-stack/goosekeep-demo/raw/refs/heads/main/Goosekeep-0.3.0.zip) | 解压后先看 `DEPLOY.md`。含客户端和服务端源码、题库、3D 模型、测试、依赖锁文件及各端构建产物 |
+| 只发布网页 | [静态站点 ZIP](https://github.com/xyxjxyxj11-stack/goosekeep-demo/raw/refs/heads/main/Goosekeep-Pages-0.3.0.zip) | 将解压后的 `index.html` 与 `.nojekyll` 放入静态托管目录 |
+| 微信小游戏调试 | [小游戏工程 ZIP](https://github.com/xyxjxyxj11-stack/goosekeep-demo/raw/refs/heads/main/Goosekeep-WeChat-0.3.0.zip) | 解压后按「小游戏」导入微信开发者工具，使用本地配置 |
+
+在 Mac 上解压完整工程后，可以双击 `dist/index.html` 离线体验。打开终端并进入解压后的工程目录，运行 `node dist/server.cjs` 可启动本机测试服，需要 Node.js 24。[校验文件](SHA256SUMS.txt)列出了三个 ZIP 的 SHA-256。
+
+## 在线查看源码
+
+当前分支 `main` 用于网页试玩和下载。[source 分支](https://github.com/xyxjxyxj11-stack/goosekeep-demo/tree/source)保存按目录展开的项目文件，另含早期概念原画。也可单独下载 [source 分支存档](https://github.com/xyxjxyxj11-stack/goosekeep-demo/archive/refs/heads/source.zip)。
+
+```sh
+git clone --branch source --single-branch https://github.com/xyxjxyxj11-stack/goosekeep-demo.git goosekeep
+cd goosekeep
+```
+
+[部署指南](DEPLOY.md)中列有构建命令与验收步骤。多人服务供本机或可信局域网测试。公开网页为单机试玩，微信小游戏尚需真机调试和上线准备。题库为原创练习内容，含参考答案和解析，与考试局无隶属关系。
