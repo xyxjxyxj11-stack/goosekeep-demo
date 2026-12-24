@@ -1,10 +1,16 @@
 # 鹅堡学院 · Goosekeep Academy
 
-[在线试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/) · [热气球巡游](https://xyxjxyxj11-stack.github.io/goosekeep-demo/?tour=1) · [下载完整工程](https://github.com/xyxjxyxj11-stack/goosekeep-demo/raw/refs/heads/main/Goosekeep-0.3.0.zip) · [部署指南](DEPLOY.md)
+[在线试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/) · [热气球巡游](https://xyxjxyxj11-stack.github.io/goosekeep-demo/?tour=1) · [下载旧版 0.3.0 工程](https://github.com/xyxjxyxj11-stack/goosekeep-demo/raw/refs/heads/main/Goosekeep-0.3.0.zip) · [部署指南](DEPLOY.md)
 
-建造一座 9 × 9 的海岛城堡，带一队鹅闯金库、夺校旗。游戏把 A Level 数学、物理、化学、会计和经济练习融入攻城和建筑解锁。网页试玩免费，进度保存在当前浏览器。
+建造一座 9 × 9 的海岛城堡，带一队鹅闯金库、夺校旗。游戏把 A Level 数学、物理、化学、生物、会计和经济练习融入攻城和建筑解锁。网页试玩免费，进度保存在当前浏览器。
 
-## 获取 0.3.0
+## 第一次玩
+
+- 点「出征」找红顶金库。开库后可以结算，也可以答题夺旗、带旗回城挑战三星。
+- 点「建造」为金库设计防线。到「更多 → 试防」看电脑怎样绕过机关，从「防守分析」直接定位建议补墙的位置。
+- 在「学院 → 调整选科」选择 AS 或 A2 单元，答题时可以查看中文。查看[当前源码和玩法](https://github.com/xyxjxyxj11-stack/goosekeep-demo/tree/source)及[题库导入说明](https://github.com/xyxjxyxj11-stack/goosekeep-demo/blob/source/tools/题库导入.md)。
+
+## 历史存档 0.3.0
 
 | 用途 | 材料 | 使用方式 |
 | --- | --- | --- |
