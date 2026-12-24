@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>鹅堡学院 · 五科题库审校</title>
+<title>鹅堡学院 · 六科题库审校</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f1e9;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;color:#18343e}
@@ -40,7 +40,7 @@ b{color:#93531b}
 <body>
 <header><div class="wrap">
 <div class="brand">鹅堡学院　/　Edexcel IAL</div>
-<h1>五科题库审校</h1>
+<h1>六科题库审校</h1>
 <p>按科目、单元和难度检查英文题目与中文解析。每份可变模板展示一组样例。审校状态和备注保存在此浏览器，导出后可交给维护者核对。修改这里的备注不会改变游戏判分。</p>
 </div></header>
 <main class="wrap">
@@ -93,6 +93,7 @@ function item(r){
   el('strong',r.course+' · '+r.stage+' · '+r.unit,meta)
   el('span',r.num+'　'+r.level+(r.variable?'　可变参数':''),meta)
   el('h2',r.stem,a).lang='en'
+  if(r.zh) el('p',r.zh,a)
   const ol=el('ol',undefined,a)
   ol.type='A';ol.lang='en'
   for(const opt of r.options)el('li',opt,ol)
@@ -112,7 +113,7 @@ function item(r){
 function selected(){
   const c=by('course').value,u=by('unit').value,l=by('level').value,r=by('review').value,s=by('find').value.trim().toLowerCase()
   return data.filter(a=>(!c||a.course===c)&&(!u||u===a.stage+' · '+a.unit)&&(!l||a.level===l)&&(!r||state(a)===r)&&
-    (!s||[a.num,a.stem,...a.options,a.why].join(' ').toLowerCase().includes(s)))
+    (!s||[a.num,a.stem,a.zh,...a.options,a.why].join(' ').toLowerCase().includes(s)))
 }
 function updateCount(){
   by('count').textContent='匹配 '+selected().length+' / '+data.length+'　·　全库已核对 '+data.filter(r=>state(r)===labels[1]).length+

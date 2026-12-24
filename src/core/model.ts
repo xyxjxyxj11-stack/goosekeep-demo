@@ -16,14 +16,14 @@ export type Session={purpose:Mission;q:Solution;ref?:string;room?:string;piece?:
 export type Verdict={good:boolean;key:number;chosen:number;why:string;quiz:Question;reward:string}
 export type Report={
  id:string;target:Person;direction:'out'|'in'|'drill';stars:number;delta:number;prank:number;note:string
- time:number;board:Board;events:Step[];version:number;medal?:boolean
+ time:number;board:Board;advice?:string;suggestion?:{tile:number;piece:string};events:Step[];version:number;medal?:boolean
 }
-export type ReviewEntry={source:string;count:number}
+export type ReviewEntry={source:string;count:number;saved?:Solution}
 export type Player=Person & {
-  since:number;lastSeen:number; board:Board;version:number; gold:number;xp:number;units:string[]
+  since:number;lastSeen:number;savedAt?:number; board:Board;version:number; gold:number;xp:number;units:string[]
   open:boolean; prank:{kind:number;from:string;time:number}|null;allowPrank:boolean;blocked:string[]
   wins:number;perfect:number;attempted:number;solved:number;streak:number;raids:number;best:Record<string,number>
-  daily:{day:string;opening:number;loss:number;pranked:boolean;targets:string[]}
+  daily:{day:string;defended?:boolean;opening:number;loss:number;pranked:boolean;targets:string[]}
   raid:Raid|null; reports:Report[];team:string|null;lastTeam:Team|null
   unlocked:string[];medals:string[];progress:Record<string,number>;recent:string[];wrong:ReviewEntry[]
   stats:Record<string,[number,number]>; quiz:Session|null;notices:string[]; serial:number
@@ -67,7 +67,7 @@ export interface Client{
 }
 export function level(xp:number){return Math.floor(Math.sqrt(xp/80))+1}
 export function levelFloor(l:number){return (l-1)**2*80}
-export const subjectKeys:Subject[]=['math','physics','chem','acc','econ']
+export const subjectKeys:Subject[]=['math','physics','chem','acc','econ','bio']
 export const ruleLabels=['不当城堡布局','骚扰或针对','不当互动','异常战绩']
 export function username(who:Person){return who.name+' · '+who.id.slice(-3)}
 export function identity(p:Person):Person{return {id:p.id,name:p.name,icon:p.icon}}

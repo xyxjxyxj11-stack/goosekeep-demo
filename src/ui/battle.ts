@@ -9,6 +9,7 @@ function raidList(g:App){
   const {p,f,me}=g,q=new Panel(p,f,'选择出征目标',23,()=>g.close(),520)
   q.actions([['玩家攻城',()=>{g.query='';g.navigate('opponents');g.send({k:'sync'},undefined,true)},'red',23],
     ['人机试防',()=>g.send({k:'drill'}),'blue',28]],45)
+  if(!me.wins&&g.hint)q.para('推荐先去早八面包镇。拿到金库就能得金币，再答题夺旗，回家建城。',aqua,14,true)
   q.head('人机群岛 · 校徽 '+me.medals.length+'/5','每局 '+MAX_AP+' 点行动力')
   forts.forEach((dest,i)=>{
     const stars=me.best[dest.id]||0
@@ -122,6 +123,7 @@ function result(g:App){
   q.row(85,(x,y,w,h)=>p.stars(x+w/2,y+h*.52,66,r.stars))
   q.para(r.target.name+'  ·  '+r.note,ink,16,true,true)
   q.card(24,'获得 '+r.delta+' 金币','现有 '+g.me.gold+' 金币 · 本局剩余 '+r.events[r.events.length-1].ap+' 点行动力')
+  if(r.stars&&g.me.version===1&&g.hint)q.card(20,'用金币加固城堡','每格城墙花 4 金币。建好后保存，再让电脑试攻。',()=>g.beginEdit('#'),'去建造 ›','teal')
   if(r.medal)q.card(46,'群岛校徽  '+g.me.medals.length+' / 5','奖励含 30 枚额外金币。'+(g.me.medals.length===1?'已解锁逃课冠军旗！':g.me.medals.length===5?'已解锁校长荣誉章！':'去其他岛屿继续收集。'))
   if(r.prank)q.card([0,18,13,23][r.prank],pranks[r.prank],prankHelp[r.prank])
   else if(r.stars&&g.praline&&!r.target.id.startsWith('npc'))q.para('这次没有留下恶作剧，对方可能已关闭或达到今日上限。')
@@ -156,6 +158,15 @@ function reportDetail(g:App){
   const inbound=r.direction==='in',human=/^\d{6}$/.test(who.id)
   q.card(who.icon,who.name,stamp(r.time)+'  ·  地图 v'+r.version+'  ·  攻方 '+r.stars+' 星')
   q.para(r.note,ink,16,true)
+  if(r.advice){
+    q.card(28,'本局突破路线',r.advice)
+    if(r.version!==me.version)q.para('战报对应旧布局，建议重新试防。')
+    q.actions([['调整城防',()=>{
+      const s=r.version===me.version?r.suggestion:undefined
+      g.beginEdit(s?.piece||'#')
+      if(s)g.editor!.recommend=s.tile
+    },'teal',20],['再试一次',()=>g.send({k:'drill'}),'blue',28]])
+  }
   q.para('本次金币变化 '+(r.delta>0?'+':'')+r.delta+(r.prank?' · '+pranks[r.prank]:''),brown,15,true)
   if(inbound&&activePrank(me,g.t)&&me.prank?.from===who.id)q.para('向这位城主复仇成功，可提前解除当前恶作剧。',aqua,15,true)
   if(human){

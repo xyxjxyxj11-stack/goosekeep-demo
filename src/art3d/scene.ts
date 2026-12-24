@@ -42,7 +42,7 @@ export function project(v:View3D,x:number,y:number,z:number){
  return {x:v.x+px*(x*cos(v.yaw)-z*sin(v.yaw)),y:v.y+px*(sin(v.pitch)*ground-h*cos(v.pitch)),px,k}
 }
 export const homeSize:Record<string,number>={K:1.098,V:1.122,F:1.122,T:1.037,h:1.04,L:1.04,G:1.142,W:1.16,H:1.158,a:1.117,p:1.019,b:1.07,f:1.194}
-export const pieceHeight:Record<string,number>={K:4.92,V:1.72,F:1.72,T:1.06,h:1.37,L:1.78,G:1.49,W:1.79,H:1.733,a:1.56,p:1.62,b:.34,l:.471,f:1.152,'#':.521,B:.715,M:1.8,P:1.69,C:1.62,J:1.21,E:1.37,R:2.14,Q:1.59,D:1.48,A:1.44,U:1.59}
+export const pieceHeight:Record<string,number>={K:4.92,V:1.72,F:1.72,T:1.06,h:1.37,L:1.78,G:1.49,W:1.79,H:1.733,a:1.56,p:1.62,b:.34,l:.471,f:1.152,'#':.521,B:.715,M:1.8,P:1.69,C:1.62,J:1.21,E:1.37,R:2.14,N:1.46,Q:1.59,D:1.48,A:1.44,U:1.59}
 export const pieceWidth:Record<string,number>={K:3.26,V:1.28,F:1.28,T:1,h:1.3,L:1.475,G:1.6,W:.91,H:1.6,a:1.28,p:1.16,b:.92,l:1.04,f:1.134}
 export function dimension(key:string,mode:Mode,pitch:number){
  if(mode==='city')return homeSize[key]||1.07

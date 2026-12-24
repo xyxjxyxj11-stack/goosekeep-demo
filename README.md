@@ -1,4 +1,4 @@
-# 鹅堡学院 · 0.3.0
+# 鹅堡学院 · 0.4.0
 
 [在线试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/) · [乘热气球](https://xyxjxyxj11-stack.github.io/goosekeep-demo/?tour=1) · [部署指南与 Mac 使用方法](DEPLOY.md)
 
@@ -53,7 +53,7 @@
 
 每局另有两个应变机会，可以选择答题化解机关，或在开库前用一次侦察。侦察成功能标明真假金库并补给 2 点。遇到机关可以接受效果，把机会留给后面的路。全程走普通开库路线可以一题不答，夺旗需要至少答对两题。单局最多 5 次答题机会。
 
-- **城防**　9 × 9 地图。城门固定在南岸，主堡、学院和真金库可搬移。每城最多三件稀有建筑。建造结算按新旧造价差计算，拆除原价返还。「试防」让电脑按当前已保存布局模拟进攻，不改变金币。
+- **城防**　9 × 9 地图。城门固定在南岸，主堡、学院和真金库可搬移。每城最多三件稀有建筑。建造结算按新旧造价差计算，拆除原价返还。从「更多 → 试防」让电脑进攻已保存的布局。点「防守分析」查看路线，点「调整城防」定位建议格。试防不扣金币，每天首次阻止对手三星撤离可获 12 金币。
 - **学科建筑**　同科进阶题累计答对两道，或在三人副本中指定该图纸，由第三名队员完成对应学科的进阶题。答错保留进度。没选这门课时，指定学科挑战使用该科第一个单元。
 - **战报**　记录当时的布局版本、每次移动和机关结果，最多保留 20 场。可暂停、单步、调速和复仇。重建城堡不影响旧战报。
 - **小恶作剧**　鹅王变小鸭、屋顶开花、插上鹅旗。每天最多生效一次，6 小时后恢复，也可手动关闭或复仇解除。人机关卡只在结算页展示。
@@ -96,9 +96,9 @@
 - **额外图纸**　创建队伍时可选一科。由第 3 位入队者答对应进阶题，通关后所有贡献者都获得图纸。
 - 未完成的队员可以主动让位，离线满 7 天后也允许替补。已完成的贡献会保留，即使自己先离队，也可在原队通关时得到奖励。测试服会在小队页定期同步，也可手动刷新。
 
-## 五科内容与审校
+## 六科内容与审校
 
-252 份原创题目模板，含 83 份进阶题。英文题干、四选一，提交后提供中文解法。每个单元都有短题与进阶题，含实验数据题。题库面向练习，覆盖了下列单元的入口及样题。完整考点、长答题和评分标准仍需补充，尚未经各科教师逐题审校。
+原有 252 个模板，另有[六科共享练习](src/ial-extra.json)，共覆盖 33 个单元。题干可看中文，提交后提供中文解法。新增题目可使用[题库导入工具](tools/题库导入.md)。每个单元都有短题与进阶题，含实验数据题。题库面向练习，覆盖了下列单元的入口及样题。完整考点、长答题和评分标准仍需补充，尚未经各科教师逐题审校。
 
 | 学科与考纲 | AS 阶段 | A2 阶段新增内容 |
 | --- | --- | --- |
@@ -106,11 +106,12 @@
 | [物理](https://qualifications.pearson.com/content/dam/pdf/International%20Advanced%20Level/Physics/2018/Specification%20and%20Sample%20Assessment/9781446957783_IAL_Physics_Iss3.pdf#page=10) | U1–3，含实验技能 I | U4–6，含实验技能 II |
 | [化学](https://qualifications.pearson.com/content/dam/pdf/International%20Advanced%20Level/Chemistry/2018/Specification-and-Sample-Assessment/International-A-Level-Chemistry-Spec.pdf#page=9) | U1–3，含实验技能 I | U4–6，含实验技能 II |
 | [会计](https://qualifications.pearson.com/content/dam/pdf/International%20Advanced%20Level/Accounting/2015/specification-and-sample-assessments/pearson-edexcel-ial-accounting-specification.pdf#page=11) | U1 会计系统与成本核算 | U2 公司与管理会计 |
+| 生物 | U1–3，含实验技能 I | U4–6，含实验技能 II |
 | [经济](https://qualifications.pearson.com/content/dam/pdf/International%20Advanced%20Level/Economics/2018/Specification-and-Sample-Assessment/International-A-Level-Economics-spec.pdf#page=12) | U1–2 市场与宏观经济 | U3–4 企业行为与全球经济 |
 
 数学按[爱德思组合说明](https://qualifications.pearson.com/content/dam/pdf/International%20Advanced%20Level/Mathematics/2018/Teaching-and-Learning-Materials/aggregation-rules-and-guidance.pdf#page=2)选择实际选修单元。游戏允许跨阶段复习，不负责判断考试报名组合。
 
-打开 [review/index.html](review/index.html) 可查题、筛选、记录状态和导出审校备注。每个可变模板选取一组示例，修改备注不会直接改变游戏判题。题库源码在 [src/bank](src/bank)，按编号定位时，每个单元的最后两道场景题位于 [campus.ts](src/bank/campus.ts)。保留旧题索引，防止错题记录错位。题目不来自官方试卷，项目与考试局无隶属关系。
+打开 [review/index.html](review/index.html) 可查题、筛选、记录状态和导出审校备注。每个可变模板选取一组示例，修改备注不会直接改变游戏判题。题库源码在 [src/bank](src/bank)，按编号定位时，每个单元的旧版场景题位于 [campus.ts](src/bank/campus.ts)。保留旧题索引，防止错题记录错位。题目不来自官方试卷，项目与考试局无隶属关系。
 
 ## 开发和验证
 

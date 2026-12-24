@@ -1,7 +1,7 @@
 {
   "name": "goosekeep-academy",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "鹅堡学院 · AS / A2 建城与异步冒险",
   "type": "module",
   "scripts": {

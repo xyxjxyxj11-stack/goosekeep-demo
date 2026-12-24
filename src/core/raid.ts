@@ -1,4 +1,4 @@
-import {Board,GATE,MAX_AP,isTile,path,pieces,N,neighbours} from './board'
+import {Board,GATE,MAX_AP,isTile,path,pieces,N,neighbours,counts,place,validateBoard,xOf,yOf} from './board'
 
 export function insist(ok:unknown,msg:string):asserts ok { if(!ok)throw new Error(msg) }
 export type Step={pos:number; ap:number; stars:number; note:string; kind:'move'|'event'|'quiz'|'star'; duck?:boolean}
@@ -41,9 +41,9 @@ export function passTrap(r:Raid,cleared:boolean){
   const msg:Record<string,string>={
     T:'过桥费里还含了校长的下午茶',M:'走回了两格，熟悉的风景',P:'重力翻倍，之后 3 步各多耗 1 点',
     C:'嘎！变成小黄鸭，之后 2 步各多耗 1 点',E:'通胀生效，下一座收费站涨价 3 点',
-    D:'替组员补写了两页报告',R:'队友说马上到，倒退一格',Q:'监考鹅没收了小纸条',J:'说好只睡一分钟的'
+    N:'绕过花粉迷宫',D:'替组员补写了两页报告',R:'队友说马上到，倒退一格',Q:'监考鹅没收了小纸条',J:'说好只睡一分钟的'
   }
-  const cost=tile==='T'?2+(r.inflation?3:0):['J','R'].includes(tile)?1:['D','Q'].includes(tile)?2:0
+  const cost=tile==='T'?2+(r.inflation?3:0):['J','R'].includes(tile)?1:['D','Q','N'].includes(tile)?2:0
   if(tile==='T')r.inflation=false
   if(tile==='E')r.inflation=true
   if(tile==='P')r.slow=3
@@ -182,7 +182,36 @@ export function drill(board:Board,seed:number,now:number) {
       const options=[visible.indexOf('V'),visible.lastIndexOf('V')]
       target=options.sort((a,b)=>path(visible,ai.pos,a)!.length-path(visible,ai.pos,b)!.length)[chance(70)?0:1]
     }
-    stepTo(ai,target)
+    const options=compareRoutes(ai,target,false)
+    const detour=!!(options?.canAvoid&&options.extra<=2*options.hazards&&options.cost+options.extra<=ai.ap)
+    stepTo(ai,target,detour)
   }
   return ai
+}
+
+// Analyse the actual visited tiles, not just the nominal shortest route.
+// A proposed bottleneck must still leave a legal, winnable three-star route.
+export function defenceAdvice(r:Raid){
+  const opened=r.events.findIndex(s=>s.stars>0)
+  const walked=r.events.slice(0,opened<0?undefined:opened).filter(s=>s.kind==='move')
+  const triggers=new Set(walked.filter(s=>pieces[r.board[s.pos]].hazard).map(s=>s.pos))
+  const intro=(opened<0?'攻方未开库，已走 ':'攻方开库用 ')+walked.length+' 步，途经 '+triggers.size+' 处机关。'
+  const vault=r.board.indexOf('V'),dist=path(r.board,GATE,vault)!.length
+  const coord=(p:number)=>'从左上数第 '+(yOf(p)+1)+' 行第 '+(xOf(p)+1)+' 列'
+  const cells=[...new Set(walked.map(s=>s.pos))].filter(n=>r.board[n]==='.'||r.board[n]===':')
+  let best=-1,extra=0
+  if(counts(r.board,'#')<pieces['#'].max){
+    for(const n of cells){
+      const edited=place(r.board,n,'#'),route=path(edited,GATE,vault)
+      if(route&&route.length-dist>extra&&!validateBoard(edited)){
+        best=n;extra=route.length-dist
+      }
+    }
+  }
+  if(best>=0)return {suggestion:{tile:best,piece:'#'},advice:intro+'在'+coord(best)+'加一格城墙，可让开库最短路线增加 '+extra+' 步。'}
+  if(counts(r.board,'T')<pieces.T.max){
+    const n=cells.find(n=>!validateBoard(place(r.board,n,'T')))
+    if(n!==undefined)return {suggestion:{tile:n,piece:'T'},advice:intro+'可在'+coord(n)+'放收费站，迫使走这条路的对手绕行或答题。'}
+  }
+  return {advice:intro+'现有最短开库路线为 '+dist+' 步。试着移远红顶金库，保存后再比较路线。'}
 }

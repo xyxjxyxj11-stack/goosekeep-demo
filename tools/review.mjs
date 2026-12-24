@@ -8,7 +8,7 @@ for(const course of courses){
     entries(unit.id).forEach((t,i)=>{
       const q=generate(unit.id,i,42)
       const num=unit.id+'-'+String(i+1).padStart(2,'0')
-      rows.push({num,course:course.name,unit:unit.name,stage:unit.stage,stem:q.stem,
+      rows.push({num,course:course.name,unit:unit.name,stage:unit.stage,stem:q.stem,zh:q.zh,
         variable:typeof t==='function',level:q.level===1?'短题':'进阶题',
         key:q.key,options:q.options,why:q.why})
     })

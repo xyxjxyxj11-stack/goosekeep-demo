@@ -63,7 +63,8 @@ try{
         assert.equal(first.raid,null)
         await tap('学院')
         await tap('混合练习')
-        await tap('选项 A');await tap('提交答案')
+        const firstQuiz=(await profile()).quiz.q
+        await tap('选项 '+'ABCD'[previous?(firstQuiz.key+1)%4:firstQuiz.key]);await tap('提交答案')
         await btn('返回').waitFor()
         await page.reload()
         await btn('设置').waitFor()
@@ -83,8 +84,35 @@ try{
           assert.deepEqual(restored[key],beforeReload[key],'reload '+key)
         }
         assert.deepEqual(requests,[['GET',url],['GET',url],['GET',url]])
+        if(previous)assert.equal(restored.savedAt,beforeReload.lastSeen)
+        const time=restored.savedAt
+        await page.reload()
+        await btn('去夺旗').waitFor()
+        assert.equal((await profile()).savedAt,time)
+        await tap('结算')
+        await tap('确认结算')
+        await tap('回到主城')
+        await tap('学院');await tap('调整选科');await tap('清空选择')
+        await tap('生物');await tap('AS 本组');await tap('保存 3 项')
+        assert.deepEqual((await profile()).units,['bio-U1','bio-U2','bio-U3'])
+        await tap('混合练习')
+        await tap('中文翻译')
+        const q=(await profile()).quiz.q
+        assert.ok(q.zh&&q.stem&&q.zh!==q.stem)
+        await tap('选项 '+'ABCD'[(q.key+1)%4]);await tap('提交答案');await tap('返回')
+        await tap('错题本');await tap('重练第一题')
+        const redo=(await profile()).quiz.q
+        assert.equal(redo.stem,q.stem)
+        await tap('选项 '+'ABCD'[redo.key]);await tap('提交答案');await tap('返回')
+        assert.equal((await profile()).wrong.length,restored.wrong.length)
+        await tap('关闭');await tap('关闭')
+        await tap('更多');await tap('试防');await tap('防守分析')
+        const report=(await profile()).reports[0]
+        assert.equal(report.direction,'drill');assert.ok(report.advice)
+        await tap('调整城防');await tap('保存')
+        assert.equal(requests.length,4)
         assert.deepEqual(errors,[])
-        console.log('✓',executablePath.split('/').at(-1),width+'×'+height,previous?'previous version → 3D: profile, board, practice and active raid retained':'Pages subdirectory, practice, first star, resume, only 3 navigation requests')
+        console.log('✓',executablePath.split('/').at(-1),width+'×'+height,previous?'upgrade retained profile, practice and active raid + bilingual review & defence':'Pages resume, bilingual review & defence')
         await page.close()
       }
     }finally{await browser.close()}

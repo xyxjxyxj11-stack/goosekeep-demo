@@ -1,3 +1,4 @@
+import {version} from '../../package.json'
 import type {App,Page} from '../app'
 import {boardCost,path,pieces,rareCount,validateBoard,GATE} from '../core/board'
 import {activePrank,level,levelFloor} from '../core/model'
@@ -89,11 +90,11 @@ function dockButtons(g:App){
   const {p,f}=g,{wide,B,L,R}=f
   const w=Math.min(wide?594:475,R-L-18),x=(R+L-w)/2,h=wide?77:73,y=B-h-12
   plate(p,x,y,w,h,25)
-  const items:[string,number,Page][]=[['建造',20,'tools'],['学院',21,'study'],['小队',22,'team'],['出征',23,'raidList']]
-  const inner=w-16,gap=4,base=(inner-gap*3)/4.249
+  const items:[string,number,Page][]=[['建造',20,'tools'],['学院',21,'study'],['出征',23,'raidList']]
+  const inner=w-16,gap=4,base=(inner-gap*2)/3.249
   let xx=x+8
   items.forEach(([text,art,page],i)=>{
-    const special=i===3,bump=p.pressed===text?3:0
+    const special=i===2,bump=p.pressed===text?3:0
     const bw=base*(special?1.249:1),by=y+(special?-3:4)+bump,bh=h-(special?6:11)-bump
     const middle=xx+bw/2
     if(special){
@@ -114,7 +115,7 @@ function dockButtons(g:App){
     p.label(text,middle,by+bh-13,special?21:17.5,'#fff5da','center',true,bw-8,special?'#ad3820':'#0e3049',3.2)
     p.tap(text,xx,by-9,bw,bh+11,()=>{
       if(!i)g.beginEdit()
-      else {g.navigate(page);if(i===2&&g.client.mode==='server')g.send({k:'sync'},undefined,true)}
+      else g.navigate(page)
     })
     xx+=bw+gap
   })
@@ -148,6 +149,7 @@ function homeHud(g:App){
   const top=T+capsule+10,big=w>680
   profile(g,L+12,top,big?210:Math.min(152,w*.365),big)
   gear(p,R-(big?39:30),top+(big?27:22),big?49:42,()=>g.navigate('settings'))
+  p.label('v'+version,R-(big?39:30),top+(big?65:53),big?14:12,cream,'center',true,big?72:54,'#11304b',3)
   currency(g,R-(big?207:151),top+(big?9:7),big?118:86,24,String(me.gold),()=>g.navigate('study'))
   if(big||w>=375)currency(g,R-(big?325:232),top+(big?9:7),big?96:66,27,
     String(Object.values(me.best).reduce((a,b)=>a+b,0)),()=>g.navigate('tasks'))
@@ -163,33 +165,22 @@ function homeHud(g:App){
   }
   const x=L+(wide?54:38),yy=wide?Math.max(top+126,geo.center.y-110):Math.min(geo.isle.y-33,top+108)
   const portraitY=Math.max(top+95,yy)
-  if(wide){
-    bubble(g,x,yy,19,'战报',()=>g.navigate('reports'),me.notices.length)
-    bubble(g,x,yy+88,29,'图鉴',()=>g.navigate('library'))
-    bubble(g,x,yy+176,28,'试防',()=>g.send({k:'drill'}))
-    bubble(g,R-54,yy,31,'指南',()=>g.navigate('help'))
-    bubble(g,R-54,yy+88,46,'目标',()=>g.navigate('tasks'))
-    if(g.three)bubble(g,R-54,yy+176,51,'观景',()=>g.showVista(true))
-  }else{
-    bubble(g,x,portraitY,19,'战报',()=>g.navigate('reports'),me.notices.length)
-    bubble(g,R-38,portraitY,29,'图鉴',()=>g.navigate('library'))
-    if(g.three){
-      if(B-T>788)bubble(g,R-38,portraitY+73,51,'观景',()=>g.showVista(true))
-      else bubble(g,cx,portraitY-2,51,'观景',()=>g.showVista(true))
-    }
-    if(B-geo.isle.y-geo.isle.h>176){
-      bubble(g,x,B-148,28,'试防',()=>g.send({k:'drill'}))
-      bubble(g,R-38,B-148,31,'指南',()=>g.navigate('help'))
-    }
-  }
-  const h=B-geo.isle.y-geo.isle.h
+  const sideY=wide?Math.max(top+110,geo.center.y-40):portraitY
+  bubble(g,x,sideY,19,'更多',()=>g.navigate('more'),me.notices.length)
+  if(g.three)bubble(g,R-(wide?54:38),sideY,51,'观景',()=>g.showVista(true))
   const prank=activePrank(me,g.t)
-  const canHint=!wide&&h>137
-  if(prank||canHint&&g.hint){
-    const ww=clamp(w*.58,193,290)
-    const y=B-(wide?148:h>175?155:132)
-    const desc=prank?pranks[prank]+' · 查看':me.wins===0?'初次出征 · 找到红顶金库':me.perfect===0?'下个目标 · 带旗撤离':me.unlocked.length===0?'试试学科图纸挑战':'查看冒险目标'
-    p.btn(cx-ww/2,y,ww,38,desc,()=>g.navigate(prank?'prankView':'tasks'),prank?'honey':'navy',prank?18:27,'查看目标')
+  if(prank||g.hint){
+    const tested=me.reports.some(r=>r.direction==='drill'&&r.version===me.version)
+    const desc=prank?pranks[prank]+' · 查看':
+      !me.wins?'出征开金库，赚金币建城':
+      me.version===1?'用金币建城墙，守住金库':
+      !tested?'让电脑试攻新城，找出薄弱点':
+      !me.perfect?'答题夺旗，带旗回城拿三星':'查看冒险目标'
+    const ww=Math.min(w-26,wide?312:274)
+    const fn=()=>prank?g.navigate('prankView'):!me.wins?g.navigate('raidList'):
+      me.version===1?g.beginEdit('#'):!tested?g.send({k:'drill'}):
+      !me.perfect?g.navigate('raidList'):g.navigate('tasks')
+    p.btn(cx-ww/2,B-(wide?154:147),ww,39,desc+'  ›',fn,prank?'honey':'navy',prank?18:27,'查看目标')
   }
   dockButtons(g)
 }
@@ -220,7 +211,7 @@ function buildHud(g:App){
   p.btn(f.L+9,y+64,e.preview?100:81,36,pathButton,()=>{e.preview=!e.preview},e.preview?'honey':'blue',-1,'预览开库路线')
   const curr=e.tool,text=curr==='move'?'点选或拖动建筑':curr==='pan'?'拖动地图查看':curr==='.'?'划过格子拆除':'放置'+pieces[curr].name+' · '+pieces[curr].price+' 金币'
   plate(p,x,by,w,hh,19)
-  p.label(issue||text,x+16,by+18,14,issue?'#ffcd9c':cream,'left',true,w-168)
+  p.label(issue||(e.recommend!==undefined&&e.b===e.origin?'金色标记为建议位置':text),x+16,by+18,14,issue?'#ffcd9c':cream,'left',true,w-168)
   p.btn(x+w-151,by+4,67,29,'撤销',e.prev.length?()=>g.undo():undefined,'paper')
   p.btn(x+w-78,by+4,69,29,'平移',()=>g.selectTool('pan'),curr==='pan'?'honey':'blue')
   const entries:[string,string,number][]=[['move','搬移',20],['#','城墙',-3],[':','铺路',-2],['.','拆除',-1],['more','建筑',29]]
@@ -263,6 +254,11 @@ function raidHud(g:App){
   const by=B-104
   plate(p,x,by,w,94,18)
   if(rep){
+    if(rep.r.direction==='drill'){
+      p.btn(cx-78,by-50,156,40,'防守分析',()=>{
+        g.pickedReport=rep.r;g.replay=null;g.resetZoom();g.navigate('reports',false);g.navigate('feedbackForm')
+      },'honey',28)
+    }
     const len=rep.r.events.length
     p.label(step.note||'继续前进',x+13,by+20,15,cream,'left',true,w-90)
     p.label((rep.idx+1)+' / '+len,x+w-13,by+20,13,'#99e7d8','right')

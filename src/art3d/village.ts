@@ -337,6 +337,18 @@ function clock(m:Mesh){
  spire(m,1.354,.54,.772,plum,3)
 }
 function special(m:Mesh,k:string){
+ if(k==='N'){
+  m.cyl(0,0,0,.49,.21,teal,16,.52)
+  ring(m,.21,.52,.057,brass)
+  m.at(0,.23,0,0,.94,()=>flowers(m,false,9))
+  for(let j=0;j<3;j++)m.at(0,.2,0,j*TAU/3,1,()=>{
+   const h=.62+j*.19
+   m.rod([0,0,0],[.267,h,0],.038,fir)
+   m.orb(.22,.42,0,.17,.07,.088,0x88cc42)
+   for(let k=0;k<6;k++)m.orb(.28+.14*cos(k*TAU/6),h+.14*sin(k*TAU/6),0,.094,.096,.059,j===1?white:0xff8ab0,8)
+   m.orb(.28,h,0,.105,.109,.094,lemon)
+  })
+ }
  if(k==='M')spiral(m)
  if(k==='P'){
   for(let j=0;j<4;j++)m.at((j%2?1:-1)*.115,.081+j*.239,0,j*.323,1,()=>{

@@ -23,7 +23,7 @@ for(const k of ['fetch(','/health','/api','Bearer ','goosekeep.v1.network','node
   if(js.includes(k))throw Error('试玩页含有意外的网络或环境代码 '+k)
 }
 const html=shell.replace('<title>鹅堡学院 · A Level 城堡冒险</title>',
-  '<title>鹅堡学院 · 单机试玩</title>\n<meta name="description" content="建造鹅堡，挑战人机群岛，边玩边练 A Level 五科。无需注册，进度保存在当前浏览器。">\n<meta name="referrer" content="no-referrer">\n<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; media-src data:; connect-src \'none\'; base-uri \'none\'; form-action \'none\'">')
+  '<title>鹅堡学院 · 单机试玩</title>\n<meta name="description" content="建造鹅堡，挑战人机群岛，边玩边练 A Level 六科。无需注册，进度保存在当前浏览器。">\n<meta name="referrer" content="no-referrer">\n<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; media-src data:; connect-src \'none\'; base-uri \'none\'; form-action \'none\'">')
   .replace('正在铺好石板路…','单机试玩 · 进度保存在当前浏览器')
   .replace('/*BUNDLE*/',()=>('var GAME_ASSETS='+JSON.stringify({images,sounds})+';\n'+js).replace(/<\/script/gi,'<\\/script'))
 if(!html.includes('var GAME_ASSETS=')||!html.includes("connect-src 'none'"))throw Error('页面模板已变化，请检查模板。')

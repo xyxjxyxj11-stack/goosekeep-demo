@@ -1,6 +1,6 @@
 // Single source of truth for touch previews, construction and server movement.
 export const SIDE = 9, N = SIDE * SIDE, GATE = 76, MAX_AP = 30, RARE_LIMIT = 3
-export type Subject = 'math' | 'physics' | 'chem' | 'acc' | 'econ'
+export type Subject = 'math' | 'physics' | 'chem' | 'acc' | 'econ' | 'bio'
 export type Unlock = Subject | 'raid' | 'split' | 'relay'
 export interface Piece {
   name: string; art: number; price: number; max: number; help: string
@@ -32,13 +32,15 @@ export const pieces:Record<string,Piece> = {
   C:{name:'过期魔药屋',art:8,price:40,max:1,rare:'chem',hazard:true,help:'未解题会让访客变成小黄鸭，蹒跚 2 步，各多耗 1 点。'},
   F:{name:'双重账本金库',art:11,price:40,max:1,rare:'acc',help:'访客看到两座相同金库。走错损失 2 点行动力，侦察可以验真。'},
   E:{name:'通胀市集',art:10,price:40,max:1,rare:'econ',hazard:true,help:'未解题会让接下来遇到的第一座收费站再涨价 3 点。'},
+  N:{name:'花粉迷宫',art:35,price:40,max:1,rare:'bio',hazard:true,help:'访客被花粉迷住，首次经过多耗 2 点行动力。可答题避开。'},
   D:{name:'全员有贡献碑',art:36,price:25,max:1,rare:'split',hazard:true,help:'三人分工限定。未解题需留下补写小组报告，消耗 2 点。'},
   R:{name:'鸽王钟楼',art:37,price:25,max:1,rare:'relay',hazard:true,help:'三人接力限定。未解题会被放鸽子，绕回上一步并损失 1 点。'},
   Q:{name:'监考鹅',art:38,price:25,max:1,rare:'raid',hazard:true,help:'真人攻城获胜限定。绕路或答题，否则被罚站 2 点行动力。'}
 }
 export const corePieces=['G','K','V','L']
 export const basic=['#','W','T',':','H','h','f','p','a','b','l','B','J','A','U']
-export const rares=['M','P','C','F','E','D','R','Q']
+export const studyPieces=['M','P','C','F','E','N']
+export const rares=[...studyPieces,'D','R','Q']
 export const isTile=(n:number)=> Number.isInteger(n)&&n>=0&&n<N
 export const xOf=(i:number)=>i%SIDE, yOf=(i:number)=>Math.floor(i/SIDE)
 export const at=(x:number,y:number)=>y*SIDE+x

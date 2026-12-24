@@ -1,10 +1,30 @@
+import {version} from '../../package.json'
 import type {App} from '../app'
-import {pieces,rares} from '../core/board'
+import {pieces,rares,studyPieces} from '../core/board'
 import {level,levelFloor,names,portraits,activePrank} from '../core/model'
 import {Panel} from './panel'
 import {ink,sub,navy,brown,aqua} from './paint'
 import {pickUnits} from './academy'
 
+function saved(g:App){
+  const date=new Date(g.me.savedAt??g.me.since)
+  const pad=(n:number)=>String(n).padStart(2,'0')
+  return '本机已存 · '+(date.getMonth()+1)+' 月 '+date.getDate()+' 日 '+pad(date.getHours())+':'+pad(date.getMinutes())
+}
+function more(g:App){
+  const {p,f,me}=g,q=new Panel(p,f,'城堡事务',19,()=>g.close(),460)
+  q.head('防守演练',me.daily.defended?'今日奖励已领':'首次守住 +12 金币')
+  q.para('让电脑试攻你的城堡。拦下三星撤离就算守住，每天可领奖一次。试防不会损失金币。')
+  q.actions([['试防',()=>g.send({k:'drill'}),'honey',28],['战报',()=>g.replace('reports'),'blue',19]])
+  q.head('探索与成长')
+  q.actions([['小队',()=>{g.replace('team');if(g.client.mode==='server')g.send({k:'sync'},undefined,true)},'blue',22],
+    ['图鉴',()=>g.replace('library'),'blue',29]])
+  q.actions([['目标',()=>g.replace('tasks'),'paper',46],['指南',()=>g.replace('help'),'paper',31]])
+  if(activePrank(me))q.actions([['查看恶作剧',()=>g.replace('prankView'),'honey',18]])
+  if(g.client.mode==='offline')q.para(saved(g),aqua,14,true,true)
+  q.footer(['返回主城',()=>g.clear(),'teal'])
+  return q
+}
 function profile(g:App){
   const {p,f,me}=g,l=level(me.xp)
   const q=new Panel(p,f,'城主资料',me.icon,()=>g.close(),472)
@@ -13,7 +33,7 @@ function profile(g:App){
   },'换装 ›','honey')
   q.head('等级 '+l,'距升级 '+(levelFloor(l+1)-me.xp)+' 经验')
   q.para('累计经验 '+me.xp+'  ·  开库 '+me.wins+' 次  ·  三星 '+me.perfect+' 次',navy,15,true)
-  q.para('学科答对 '+me.solved+' / '+me.attempted+'  ·  稀有建筑 '+rares.filter(t=>me.unlocked.includes(t)).length+'/8')
+  q.para('学科答对 '+me.solved+' / '+me.attempted+'  ·  稀有建筑 '+rares.filter(t=>me.unlocked.includes(t)).length+'/'+rares.length)
   q.actions([['选修单元',()=>pickUnits(g),'paper',21],['冒险目标',()=>g.navigate('tasks'),'teal',27]])
   if(activePrank(me,g.t))q.actions([['查看恶作剧',()=>g.navigate('prankView'),'honey',18]])
   q.actions([['攻防与隐私',()=>g.navigate('privacy'),'blue',1],['战报',()=>g.navigate('reports'),'blue',19]])
@@ -53,7 +73,7 @@ function appearance(g:App){
 function settings(g:App){
   const {p,f,me}=g,q=new Panel(p,f,'设置',20,()=>g.close(),470)
   const local=g.client.mode==='offline'
-  q.card(me.icon,me.name+' · '+me.id,local?'本机存档 · 无需登录':'本地联机 · 独立测试身份',()=>g.navigate('profile'),'资料 ›')
+  q.card(me.icon,me.name+' · '+me.id,local?saved(g):'本地联机 · 独立测试身份',()=>g.navigate('profile'),'资料 ›')
   if(local)q.actions([['切换城主',()=>g.navigate('profiles'),'blue',22],['读取存档',()=>g.send({k:'sync'}),'paper']])
   else q.actions([['同步联机进度',()=>g.send({k:'sync'}),'blue']])
   q.actions([['音效 '+(g.music?'开':'关'),()=>{
@@ -74,7 +94,7 @@ function settings(g:App){
   }
   if(g.three)q.actions([['动态镜头 '+(g.cinematic?'开':'关'),()=>g.toggleCamera(),g.cinematic?'teal':'paper',51],
     ['乘热气球',g.home?()=>{g.clear();g.ride()}:undefined,'blue',49]])
-  q.para('鹅堡学院 0.3  ·  免费试玩，无广告和内购。英文题目为原创练习，解题说明为中文，与考试局无关联。',sub,13)
+  q.para('鹅堡学院 '+version+'  ·  免费试玩，无广告和内购。英文题目为原创练习，解题说明为中文，与考试局无关联。',sub,13)
   q.footer(['继续游戏',()=>g.close(),'teal'])
   return q
 }
@@ -106,7 +126,7 @@ function help(g:App){
   q.card(28,'每局两次应变','出发前可花一次机会侦察，答对能辨真伪并加 2 点。机关可答题化解或承受效果，耗尽应变次数后自动承受。夺旗题另算。')
   q.card(21,'学院 · 按进度出题','选好自己学过的 AS 或 A2 单元，答对拿金币，答错会记入错题本。攻城用你的选科，图纸挑战才绑定学科。')
   q.card(20,'建造 · 让对手多走几步','拖动建筑或依次点选两格，划过草地能连画墙。双指缩放，放大后选择平移。主城门固定，每座城最多放 3 件稀有建筑。')
-  q.card(29,'图鉴 · 解锁八种稀有建筑','学科建筑答对两道进阶题或组队获取。三人分工、三人接力、玩家胜利各有一件专属建筑。')
+  q.card(29,'图鉴 · 解锁九种稀有建筑','学科建筑答对两道进阶题或组队获取。三人分工、三人接力、玩家胜利各有一件专属建筑。')
   q.card(22,'和同学一起玩','在同一测试服分享六位队伍码，三人按进度合作。本机也能在设置中切换城主。想互相挑战，双方都要主动开放攻防。')
   q.footer(['我知道了',()=>g.close(),'teal'])
   return q
@@ -121,7 +141,7 @@ function tasks(g:App){
     [23,'第一次开库','人机群岛的早八面包镇适合练手。',me.wins>0,()=>g.navigate('raidList')],
     [21,'解锁拖延沙漏','随便哪科，总共答对 5 题即可。',me.solved>=5,()=>g.navigate('study')],
     [27,'满星归来','开库后夺旗，返回起点。',me.perfect>0,()=>g.navigate('raidList')],
-    [29,'学科建筑收藏家','解锁任意一件学科稀有建筑。',rares.slice(0,5).some(k=>me.unlocked.includes(k)),()=>g.navigate('library')],
+    [29,'学科建筑收藏家','解锁任意一件学科稀有建筑。',studyPieces.some(k=>me.unlocked.includes(k)),()=>g.navigate('library')],
     [22,'小组作业不鸽人','通关任一三人副本。',me.unlocked.some(k=>k==='D'||k==='R'),()=>g.navigate('team')],
     [31,'校长巡查','攻破一位真实玩家的城堡。',me.unlocked.includes('Q'),()=>g.navigate('opponents')]
   ]
@@ -145,4 +165,4 @@ function discard(g:App){
   q.footer(['继续建造',()=>g.close(),'teal'],['放弃改动',()=>g.endEdit(),'red'])
   return q
 }
-export const account={profile,profiles,appearance,settings,privacy,blocks,help,tasks,info,discard}
+export const account={more,profile,profiles,appearance,settings,privacy,blocks,help,tasks,info,discard}

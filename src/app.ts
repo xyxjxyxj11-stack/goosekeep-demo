@@ -14,9 +14,9 @@ export interface Engine{
   preference(name:string,value?:string):string
   announce(text:string):void
 }
-export type Page='help'|'profile'|'profiles'|'appearance'|'privacy'|'blocks'|'settings'|'study'|'units'|'wrong'|'quiz'|'feedback'|'library'|'piece'|'team'|'teamNew'|'teamLeave'|'raidList'|'opponents'|'pad'|'reports'|'defender'|'feedbackForm'|'info'|'prank'|'prankView'|'camp'|'result'|'trap'|'flag'|'tools'|'discard'|'tasks'|'goal'|'withdraw'
+export type Page='more'|'help'|'profile'|'profiles'|'appearance'|'privacy'|'blocks'|'settings'|'study'|'units'|'wrong'|'quiz'|'feedback'|'library'|'piece'|'team'|'teamNew'|'teamLeave'|'raidList'|'opponents'|'pad'|'reports'|'defender'|'feedbackForm'|'info'|'prank'|'prankView'|'camp'|'result'|'trap'|'flag'|'tools'|'discard'|'tasks'|'goal'|'withdraw'
 export type Modal=Popup&{page:Page}
-type Editor={b:string;prev:string[];tool:string;sel:number;version:number;origin:string;preview:boolean}
+type Editor={recommend?:number;b:string;prev:string[];tool:string;sel:number;version:number;origin:string;preview:boolean}
 type Drag={start:Pt;startScroll:number;label:string;tile:number;last:number;orig:Pt;before:string;angle:number;tilt:number;spin:boolean;kind:'tap'|'orbit'|'scroll'|'map'|'pan'|'edit'|'pinch'|'no'}
 type Motion={old:Raid;start:number;duration:number}
 type Replay={r:Report;idx:number;paused:boolean;time:number;speed:number}
@@ -71,6 +71,7 @@ export class App {
   pickedReport:View['me']['reports'][number]|null=null
   pickedTarget=''
   practiceUnit=''
+  translate=false
   music=true
   hint=true
   busy=false
@@ -155,7 +156,7 @@ export class App {
   }
   resetUi(){
     this.editor=null;this.motion=null;this.replay=null;this.target=-1;this.query=''
-    this.verdict=null;this.result=null;this.chosen=-1;this.practiceUnit=''
+    this.verdict=null;this.result=null;this.chosen=-1;this.translate=false;this.practiceUnit=''
     this.clear();this.resetZoom()
   }
   restore(){
@@ -194,7 +195,7 @@ export class App {
           this.sound('step')
         }
       }
-      if(cmd.k==='ask'){this.chosen=-1;this.navigate('quiz')}
+      if(cmd.k==='ask'){this.chosen=-1;this.translate=false;this.navigate('quiz')}
       if(cmd.k==='skip'){
         this.close()
         if(this.raid){this.clear();this.checkRaid()}
@@ -206,7 +207,7 @@ export class App {
       }
       if(v.report){
         this.resetZoom();this.clear()
-        this.replay={r:v.report,idx:0,paused:false,time:Date.now(),speed:1}
+        this.replay={r:v.report,idx:0,paused:false,time:Date.now(),speed:v.report.direction==='drill'?2:1}
       }
       if(v.result){
         this.result=v.result;this.resetZoom();this.navigate('result',false)

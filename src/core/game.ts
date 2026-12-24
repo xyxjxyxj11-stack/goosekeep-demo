@@ -1,7 +1,7 @@
-import { HOME, boardCost, forts, pieces, rares, validateBoard } from './board'
+import { HOME, boardCost, forts, pieces, studyPieces, validateBoard } from './board'
 import { Cmd,Context,Mode,Player,Realm,Report,Session,Team,Verdict,View,dayKey,identity,level,names,portraits,ruleLabels,teamInfo } from './model'
 import { Solution, mix, pick, publicQuestion, review, starterUnits, subject, unit, units } from './questions'
-import { answerRaid,canQuiz,createRaid,drill,event,insist,mask,passTrap,pranks,stepTo } from './raid'
+import { answerRaid,canQuiz,createRaid,drill,defenceAdvice,event,insist,mask,passTrap,pranks,stepTo } from './raid'
 
 export function emptyRealm():Realm {
  return {schema:1,players:{},teams:{},flags:[]}
@@ -26,6 +26,7 @@ export function register(db:Realm,ctx:Context):Player{
 }
 function clock(p:Player,now:number){
   p.medals??=[]
+  p.savedAt??=p.lastSeen||p.since
   if(p.daily.day!==dayKey(now))p.daily={day:dayKey(now),opening:p.gold,loss:0,targets:[],pranked:false}
   if(p.prank&&p.prank.time+6*3600000<=now)p.prank=null
 }
@@ -58,7 +59,7 @@ function abandon(db:Realm,t:Team,i:number){
 function createTeam(db:Realm,p:Player,mode:Mode,bonus:string,ctx:Context){
   insist(!p.team,'已有进行中的小队')
   insist(mode==='relay'||mode==='split','未知副本')
-  insist(bonus===''||['M','P','C','F','E'].includes(bonus),'请选择学科图纸')
+  insist(bonus===''||studyPieces.includes(bonus),'请选择学科图纸')
   const code=nextCode(db.teams,ctx.seed)
   db.teams[code]={code,mode,bonus,members:[identity(p),null,null],updated:ctx.now,
     done:[false,false,false],route:'',boost:0}
@@ -111,12 +112,12 @@ function openQuestion(db:Realm,p:Player,cmd:Extract<Cmd,{k:'ask'}>,ctx:Context){
     insist(!p.raid && Number.isInteger(cmd.index),'请先选择错题')
     const item=p.wrong[cmd.index!]
     insist(item,'这道题已经掌握')
-    selected=review(item.source,ctx.seed)
+    selected=review(item.source,ctx.seed,item.saved)
     extra.ref=item.source
   }else if(purpose==='challenge'){
     insist(!p.raid,'请先结束攻城')
     const t=cmd.piece!
-    insist(typeof t==='string'&&rares.slice(0,5).includes(t),'图纸不可挑战')
+    insist(typeof t==='string'&&studyPieces.includes(t),'图纸不可挑战')
     insist(!p.unlocked.includes(t),'这项已经解锁')
     const course=subject(pieces[t].rare!)
     pool=p.units.filter(x=>unit(x).subject===course.id)
@@ -144,10 +145,10 @@ function openQuestion(db:Realm,p:Player,cmd:Extract<Cmd,{k:'ask'}>,ctx:Context){
   }else{
     insist(p.raid&&canQuiz(p.raid,purpose),'当前没有这个挑战')
   }
-  const q=selected||pick(pool,hard?2:1,ctx.seed,p.recent)
+  const q=selected||pick(pool,purpose==='study'?'all':hard?2:1,ctx.seed,p.recent)
   q.id+='-'+p.serial
   p.recent.unshift(q.source.split(':').slice(0,2).join(':'))
-  p.recent=p.recent.slice(0,18)
+  p.recent=p.recent.slice(0,48)
   p.quiz={purpose,q,...extra}
 }
 
@@ -183,7 +184,7 @@ function respond(db:Realm,p:Player,question:string,choice:number,ctx:Context):Ve
     const key=q.source.split(':').slice(0,2).join(':')
     const old=p.wrong.find(w=>w.source.startsWith(key+':'))
     if(old)old.count++
-    else {p.wrong.unshift({source:q.source,count:1});p.wrong=p.wrong.slice(0,100)}
+    else {p.wrong.unshift({source:q.source,count:1,saved:q.source.includes(':@')?q:undefined});p.wrong=p.wrong.slice(0,100)}
     reward.push('已记入错题本')
   }
   if(purpose==='trap'||purpose==='scout'||purpose==='flag'){
@@ -261,7 +262,7 @@ function snapshot(db:Realm,p:Player,find?:string):View{
   const me:View['me']={...visible,raid:raid?mask(raid):null,
     quiz:quiz?{purpose:quiz.purpose,piece:quiz.piece,room:quiz.room,q:publicQuestion(quiz.q)}:null,
     reports:reports.map(({board,events,...info})=>info),
-    wrong:wrong.map(w=>{const q=review(w.source);return {unit:q.unit,stem:q.stem,count:w.count}})}
+    wrong:wrong.map(w=>{const q=review(w.source,undefined,w.saved);return {unit:q.unit,stem:q.stem,count:w.count}})}
   const roster=p.open?Object.values(db.players).filter(o=>o.open && pairOK(p,o) && (!find||o.id===find))
     .map(o=>({...identity(o),level:level(o.xp),version:o.version,available:!p.daily.targets.includes(o.id),stars:p.best[o.id]||0}))
     .sort((a,b)=>Number(b.available)-Number(a.available)||Math.abs(a.level-level(p.xp))-Math.abs(b.level-level(p.xp))).slice(0,24):[]
@@ -372,8 +373,14 @@ export function execute(db:Realm,id:string,cmd:Cmd,ctx:Context):View{
     case 'drill':{
       insist(!p.raid,'请先结束攻城')
       const a=drill(p.board,ctx.seed,now)
+      const held=a.stars<3
+      const delta=held&&!p.daily.defended?12:0
+      if(delta){p.gold+=delta;p.daily.defended=true}
+      const result=['拦住了进攻','守住了校旗','阻止了撤离','对手带旗撤离'][a.stars]
       const report:Report={id:a.id+'-'+p.serial,direction:'drill',time:now,target:{id:'practice',name:a.name,icon:a.icon},
-        stars:a.stars,board:p.board,events:a.events,version:p.version,delta:0,prank:0,note:a.end||'试防完成'}
+        stars:a.stars,board:p.board,events:a.events,version:p.version,delta,prank:0,...defenceAdvice(a),
+        note:result+' · 攻方 '+a.stars+' 星'+(delta?' · 奖励 +12 金币':'')}
+      event(a,report.note)
       reportTo(p,report);info.report=report
       break
     }
@@ -410,6 +417,6 @@ export function execute(db:Realm,id:string,cmd:Cmd,ctx:Context):View{
     case 'closeTeam':p.lastTeam=null;break
     default:throw Error('未知操作')
   }
-  if(!['sync','replay','lookup'].includes(cmd.k))p.serial++
+  if(!['sync','replay','lookup'].includes(cmd.k)){p.serial++;p.savedAt=now}
   return {...snapshot(db,p,find),...info}
 }

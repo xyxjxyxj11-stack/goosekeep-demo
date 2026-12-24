@@ -47,9 +47,9 @@ test('同网邀请 · 仅包含监听地址、不含身份凭据，本机服务�
   assert.doesNotMatch(room,/token|Bearer|playerId/)
   assert.doesNotMatch(lobby([],8787,false),/<svg/)
 })
-test('Edexcel IAL 五科 27 单元 · 每题 1,000 组参数和选项，题面无答案或重复选项',()=>{
+test('Edexcel IAL 六科 33 单元 · 每题 1,000 组参数和选项，题面无答案或重复选项',()=>{
   let n=0,hard=0,generated=0
-  assert.equal(courses.length,5);assert.equal(units.length,27)
+  assert.equal(courses.length,6);assert.equal(units.length,33)
   for(const u of units){
     assert.equal(pick([u.id],1,6).level,1)
     assert.equal(pick([u.id],2,6).level,2)
@@ -63,7 +63,7 @@ test('Edexcel IAL 五科 27 单元 · 每题 1,000 组参数和选项，题面�
         assert.ok(text&&why&&others.length===0&&ok&&b&&c&&d,u.id+' '+i+' '+j)
         assert.equal(new Set([ok,b,c,d]).size,4,source)
         assert.equal(new Set(q.options).size,4,q.stem+' '+j)
-        assert.ok(q.options[q.key]&&q.stem&&q.why&&!/undefined|NaN|Infinity/.test(JSON.stringify(q)))
+        assert.ok(q.options[q.key]&&q.stem&&q.zh&&q.why&&!/undefined|NaN|Infinity/.test(JSON.stringify(q)))
         generated++
       }
       const a=generate(u.id,i,42)
@@ -194,7 +194,7 @@ test('机关与侦察 · 假库隐藏、侦察失误、变鸭、重力、退格�
   assert.ok(r.reveal&&r.stars===0&&r.ap===MAX_AP-3)
   const s=createRaid('s',forts[1],1)
   answerRaid(s,'scout',true);assert.equal(s.ap,MAX_AP+2)
-  for(const key of ['T','R','J','M','P','C','E','D','Q']){
+  for(const key of ['T','R','J','M','P','C','E','D','N','Q']){
     const n=GATE-1
     const make=()=>createRaid('a',{...forts[0],board:place(forts[0].board,n,key)},0)
     const a=make();stepTo(a,n);assert.equal(a.trap,n)
@@ -211,7 +211,7 @@ test('机关与侦察 · 假库隐藏、侦察失误、变鸭、重力、退格�
     assert.equal(b.pos,n);assert.equal(b.ap,MAX_AP-1);assert.equal(b.side,1);assert.equal(b.trap,null)
   }
 })
-test('题库与复习 · 只出所选单元，答案保密，不能重复交卷，答对移出，五学科图纸各两道进阶题',()=>{
+test('题库与复习 · 只出所选单元，答案保密，不能重复交卷，答对移出，六学科图纸各两道进阶题',()=>{
   const {player,cmd,answer,sync}=world(),p=player()
   assert.throws(()=>cmd(p,{k:'setup',units:[]}))
   cmd(p,{k:'setup',units:['econ-U4']})
@@ -350,4 +350,62 @@ test('本机存档 · 多人切换、重开恢复、旧窗口写入被拒、无�
   await assert.rejects(client.send({k:'move',tile:999}))
   assert.equal(file,before)
   assert.equal((await client.switch!(a.me.id)).me.raid,null)
+})
+test('生物 6 单元 · 整轮不重复，按稳定题号重练，原题下架仍可复习',()=>{
+  const {player,cmd,answer,sync}=world(),p=player()
+  for(let n=1;n<=6;n++){
+    const id='bio-U'+n
+    cmd(p,{k:'setup',units:[id]})
+    const refs=new Set<string>()
+    for(let t=0;t<entries(id).length;t++){
+      const q=cmd(p,{k:'ask',purpose:'study'}).me.quiz!.q
+      assert.equal(q.unit,id);assert.ok(q.zh)
+      refs.add(q.stem);answer(p,t>0)
+    }
+    assert.equal(refs.size,entries(id).length)
+  }
+  const w=p.wrong[0]
+  assert.ok(w.saved&&w.source.includes(':@'))
+  w.source='bio-U6:@withdrawn:42'
+  assert.equal(sync(p).me.wrong[0].stem,w.saved.stem)
+  cmd(p,{k:'ask',purpose:'review',index:0})
+  answer(p)
+  assert.equal(p.wrong.length,5)
+})
+test('防守演练 · 不扣钱、首次守住奖励、统计路线与不同日期复领',()=>{
+  const {player,cmd,tick,sync}=world(),p=player()
+  const before=p.gold
+  for(let day=0;day<2;day++){
+    for(let i=0;i<35;i++){
+      const r=cmd(p,{k:'drill'}).report!
+      assert.ok(r.advice?.includes('步'));assert.ok(r.advice?.includes('机关'))
+      assert.equal(r.events.at(-1)?.note,r.note)
+      assert.equal(r.board,p.board)
+      if(r.suggestion)assert.equal(validateBoard(place(r.board,r.suggestion.tile,r.suggestion.piece),p.unlocked),'')
+      assert.ok(r.delta===0||r.delta===12&&r.stars<3)
+      assert.equal(cmd(p,{k:'replay',id:r.id}).report?.advice,r.advice)
+    }
+    assert.equal(p.gold,before+(day+1)*12)
+    assert.equal(p.reports.length,20)
+    tick(86400000)
+    assert.ok(!sync(p).me.daily.defended)
+  }
+})
+test('兼容 0.3 存档 · 恢复上次保存时间和旧题翻译，只读请求不篡改保存时间',()=>{
+  const {player,cmd,tick,sync}=world(),p=player()
+  const old=p.lastSeen
+  delete p.savedAt
+  tick(4200)
+  assert.equal(sync(p).me.savedAt,old)
+  cmd(p,{k:'setup',units:['math-P1']})
+  const recent=p.savedAt!
+  assert.ok(recent>old)
+  const legacy=generate('math-P1',0,123)
+  delete legacy.zh
+  p.quiz={q:legacy,purpose:'study'}
+  const resumed=sync(p)
+  assert.ok(resumed.me.quiz?.q.zh)
+  assert.equal(resumed.me.quiz.q.id,legacy.id)
+  assert.equal(resumed.me.savedAt,recent)
+  assert.deepEqual(resumed.me.units,['math-P1'])
 })

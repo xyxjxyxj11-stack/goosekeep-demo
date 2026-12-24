@@ -1,5 +1,5 @@
 import type {App} from '../app'
-import {basic,pieces,rares} from '../core/board'
+import {basic,pieces,rares,studyPieces} from '../core/board'
 import {courses,subject,unit} from '../core/questions'
 import {Mission} from '../core/model'
 import {Action,Panel} from './panel'
@@ -37,7 +37,7 @@ function academy(g:App){
       })
     },6)
   }
-  q.para('英文原创题，中文解析。请在「调整选科」中勾选你已学过的单元。攻城和练习共用这份范围。')
+  q.para('英文原创题，可看中文翻译和解析。请在「调整选科」中勾选你已学过的单元。攻城和练习共用这份范围。')
   q.footer(['混合练习',()=>{g.practiceUnit='';g.send({k:'ask',purpose:'study'})},'honey',21])
   return q
 }
@@ -46,7 +46,8 @@ function unitPicker(g:App){
   const course=courses[g.subject]
   q.para('只勾选已经学过的单元。攻城时，即使对手布置了别科机关，也能用你的选科来解。',sub,14)
   const cats:Action[]=courses.map((c,i)=>[c.name,()=>{g.subject=i;g.modal!.scroll=0},i===g.subject?'honey':'paper'])
-  q.actions(cats,41)
+  if(q.w<360){q.actions(cats.slice(0,3),41,5);q.actions(cats.slice(3),41)}
+  else q.actions(cats,41)
   const current=course.units.map(u=>u.id)
   q.head(course.name+' · 已选 '+current.filter(id=>g.units.includes(id)).length+' 项','合计 '+g.units.length+' 项')
   const toggle=(ids:string[])=>{
@@ -100,7 +101,7 @@ function question(g:App){
   if(purpose==='scout')q.para('答对能辨别真假金库，并补充 2 点行动力。',aqua,14,true)
   if(purpose==='flag')q.para('夺旗进度 '+g.raid!.right+'/2，剩余 '+(3-g.raid!.attempts)+' 次机会。',aqua,14,true)
   if(purpose==='challenge')q.para(pieces[piece!].name+' · 答对两道进阶题即可解锁。',aqua,14,true)
-  q.para(a.stem,ink,17,true,false,14)
+  q.para(g.translate&&a.zh?a.zh:a.stem,ink,17,true,false,14)
   a.options.forEach((txt,i)=>{
     const lines=p.wrap(txt,q.w-66,15,true)
     const h=Math.max(47,lines.length*21+17)
@@ -115,6 +116,7 @@ function question(g:App){
   })
   if(g.raid)q.para('跳过会用掉这次机会，已获得的星级不受影响。',sub,13)
   q.footer([g.raid?'放弃本题':'稍后再做',()=>g.send({k:'skip'}),'paper'],
+    [g.translate?'英文原题':'中文翻译',a.zh?()=>{g.translate=!g.translate;g.modal!.scroll=0;g.live()}:undefined,'blue'],
     ['提交答案',g.chosen>=0?()=>g.send({k:'answer',question:a.id,choice:g.chosen}):undefined,'teal'])
   return q
 }
@@ -125,6 +127,7 @@ function feedback(g:App){
   const u=unit(quiz.unit)
   q.para(subject(u.subject).name+' · '+u.name+'  /  '+u.stage,sub,14)
   q.para(quiz.stem,ink,16,true)
+  if(quiz.zh)q.para(quiz.zh,sub,14)
   if(!good)q.para('你的选择  '+'ABCD'[chosen]+'   '+quiz.options[chosen],red,15,true)
   q.para('正确答案  '+'ABCD'[key]+'   '+quiz.options[key],aqua,16,true)
   q.head('解题思路')
@@ -151,14 +154,14 @@ export function choosePiece(g:App,t:string){g.piece=t;g.navigate('piece')}
 function library(g:App){
   const {p,f,me}=g,q=new Panel(p,f,'建筑图鉴',29,()=>g.close(),504)
   q.para('每座城堡最多放 3 座稀有建筑。点开图纸，查看效果和获取方式。')
-  q.head('学科稀有建筑',rares.filter(x=>me.unlocked.includes(x)).length+' / 8 已获得')
+  q.head('学科稀有建筑',rares.filter(x=>me.unlocked.includes(x)).length+' / '+rares.length+' 已获得')
   for(const t of [...rares,'B','J','A','U']){
     if(t==='D')q.head('同学限定')
     if(t==='B')q.head('通用学习奖励')
     if(t==='A')q.head('群岛纪念品')
     const piece=pieces[t],owned=me.unlocked.includes(t)
     const progress=piece.medals?Math.min(me.medals.length,piece.medals)+'/'+piece.medals:piece.study?Math.min(me.solved,piece.study)+'/'+piece.study:
-      rares.indexOf(t)<5?(me.progress[t]||0)+'/2':'未获得'
+      studyPieces.includes(t)?(me.progress[t]||0)+'/2':'未获得'
     q.card(piece.art,piece.name,owned?piece.help:unlockReason(t),()=>choosePiece(g,t),owned?'已拥有 ›':progress+' ›',owned?'teal':'honey')
   }
   q.footer(['返回',()=>g.close(),'paper'],['前往建造',()=>g.beginEdit(),'blue',20])

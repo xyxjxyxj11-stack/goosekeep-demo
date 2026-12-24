@@ -257,6 +257,11 @@ export function drawWorld(g:App){
     drawRoute(g,trail,true)
   }
   if(!live)for(let n=0;n<N;n++)building(g,b,n,prank)
+  if(e?.recommend!==undefined&&e.b===e.origin){
+    const a=m.point(e.recommend),s=Math.min(dx,dy)
+    p.disk(a.x,a.y,s*.42,'#e6940fbb','#fff3a2',2)
+    p.label('+',a.x,a.y,s*.66,'#fff')
+  }
   if(e?.preview){
     const route=path(b,GATE,b.indexOf('V'))
     if(route)drawRoute(g,[GATE,...route])
