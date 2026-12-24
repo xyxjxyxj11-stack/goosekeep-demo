@@ -1,0 +1,24 @@
+#!/bin/bash
+set -eu
+unset GIT_INDEX_FILE GIT_DIR GIT_WORK_TREE
+[ "$(git branch --show-current)" = source ] || exit 0
+rev=$(git rev-parse HEAD)
+if [ "${1:-}" = check ]; then
+  [ "$(git show main:game-update.json | grep -c "$rev")" = 1 ] || { echo "构建未完成，请运行 bash .hooks/post-commit 后再 push"; exit 1; }
+  exit 0
+fi
+base=$(git rev-parse main)
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+git archive HEAD | tar -x -C "$tmp"
+ln -s "$PWD/node_modules" "$tmp/node_modules"
+(cd "$tmp"; npm run pages)
+file="$tmp/release/pages/index.html"
+hash=$(shasum -a 256 "$file" | awk '{print $1}')
+printf '{"game":"goosekeep","commit":"%s","sha256":"%s"}\n' "$rev" "$hash" > "$tmp/feed"
+export GIT_INDEX_FILE="$tmp/gitindex"
+git read-tree "$base"
+git update-index --add --cacheinfo 100644 "$(git hash-object -w "$file")" index.html
+git update-index --add --cacheinfo 100644 "$(git hash-object -w "$tmp/feed")" game-update.json
+new=$(git commit-tree "$(git write-tree)" -p "$base" -m "Publish goosekeep from $rev")
+git update-ref refs/heads/main "$new" "$base"

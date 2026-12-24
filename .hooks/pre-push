@@ -1,0 +1,11 @@
+#!/bin/bash
+set -e
+while read ref sha dest old; do
+ if [ "$dest" = refs/heads/source ]; then
+   [ "$sha" = "$(git rev-parse source)" ] && [ "$(git branch --show-current)" = source ] || exit 1
+   bash .hooks/post-commit check
+   source_seen=yes
+ fi
+ if [ "$dest" = refs/heads/main ]; then main_seen=yes; fi
+done
+if [ "${source_seen:-}" = yes ] && [ "${main_seen:-}" != yes ]; then echo '请使用不带分支名的 git push，同时发布 main'; exit 1; fi

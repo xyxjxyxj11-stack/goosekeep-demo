@@ -1,0 +1,41 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TITLE</title>
+<style>body{background:#09283a;color:#f7ebce;text-align:center;margin:22vh auto;font:18px system-ui}button{background:#95eed2;border:none;border-radius:25px;padding:12px 28px;font:inherit}</style>
+<h1>TITLE</h1><p id="info">正在检查游戏更新…</p><button id="play">直接进入游戏</button>
+<script>
+(async()=>{
+const game='GAME', base='https://xyxjxyxj11-stack.github.io/'+game+'-demo/', key=base+'saved', diagnostic=new URLSearchParams(location.search).get('update')==='check'
+const info=document.querySelector('#info'),play=document.querySelector('#play')
+let page,cache,started=false
+function launch(){
+ if(started)return
+ started=true
+ const html=page||new TextDecoder().decode(Uint8Array.from(atob('BUNDLE'),c=>c.charCodeAt(0)))
+ document.open();document.write(html);document.close()
+}
+play.onclick=launch
+try{
+ cache=await caches.open(game+'-updates-v1')
+ const old=await cache.match(key)
+ if(old)page=await old.text()
+}catch{}
+try{
+ const signal=AbortSignal.timeout(8000)
+ async function get(path){
+  const r=await fetch(base+path+'?v='+Date.now(),{cache:'no-store',signal,credentials:'omit'})
+  if(!r.ok)throw Error('HTTP '+r.status)
+  return r
+ }
+ const feed=await (await get('game-update.json')).json()
+ if(feed.game!==game||!/^([a-f0-9]{40})$/.test(feed.commit))throw Error('版本信息异常')
+ async function hash(bytes){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),n=>n.toString(16).padStart(2,'0')).join('')}
+ if(!page||await hash(new TextEncoder().encode(page))!==feed.sha256){
+  const bytes=await (await get('index.html')).arrayBuffer()
+  if(await hash(bytes)!==feed.sha256)throw Error('文件校验失败')
+  page=new TextDecoder().decode(bytes)
+  try{await cache.put(key,new Response(page))}catch{}
+ }
+ info.textContent='自动更新验证通过 · '+feed.commit.slice(0,8)
+}catch(e){info.textContent='检查失败 · '+(page?'使用上次版本':'使用内置版本')+' · '+e.message}
+if(!diagnostic)launch()
+})()
+</script></html>
