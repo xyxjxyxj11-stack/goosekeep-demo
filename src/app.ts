@@ -46,6 +46,7 @@ export class App {
   viewSince=0
   staticView=false
   private sceneHits=0
+  get reducedMotion(){return !!this.engine.reduceMotion}
   get three(){return !!this.p.landscape?.active&&!this.staticView}
   pinch:{length:number;zoom:number;point:Pt;start:Pt}|null=null
   editor:Editor|null=null

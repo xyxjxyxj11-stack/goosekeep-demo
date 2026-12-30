@@ -1,6 +1,9 @@
 import type {App} from '../app'
 import {lens,orbitPoint} from './diorama'
-import {GATE,N,SIDE,pieces,xOf,yOf,at,path} from '../core/board'
+import {marchFoot,placementLift} from './motion'
+import {raidFX,flatPawnPose} from './raid-fx'
+import {pressedBuilding,editFocus,restingGoose,routeLight} from './path-fx'
+import {GATE,N,SIDE,pieces,xOf,yOf,at} from '../core/board'
 import {activePrank} from '../core/model'
 import type {Step} from '../core/raid'
 import {previewFor,type RouteChoice} from './routePreview'
@@ -130,10 +133,11 @@ function building(g:App,b:string,n:number,prank:number){
   const size=dx*scale
   const base=y+dy*(simple?.36:t==='K'?.2:.36)
   const by=base-size*.5
-  const selected=e?.sel===n||!!(g.dragPos&&g.drag?.tile===n)
+  const dragged=g.dragPos&&g.drag?.tile===n
   c.save()
-  if(selected)c.globalAlpha=.55
+  if(dragged)c.globalAlpha=.55
   p.oval(x,base-dy*.05,(t==='#'?dx:size)*.46,dy*.17,'rgba(56,69,21,.35)')
+  if(simple&&g.placed.size)c.translate(0,-placementLift(g,n)*dx)
   if(t==='#'){
     p.wall(x,base,dx*1.006,simple?.64*dy:Math.min(dy*1.15,dx*.73))
     c.restore();return
@@ -175,39 +179,32 @@ function grid(g:App,b:string){
   const {p,geo:m,editor:e}=g
   const {dx,dy}=m
   for(let i=0;i<N;i++){
-    const {x,y}=m.point(i),active=e?.sel===i||g.target===i
-    const border=active?'#fff8bb':e?'rgba(51,75,43,.44)':'rgba(56,85,29,.25)'
-    p.box(x-dx*.491,y-dy*.485,dx*.982,dy*.97,3,active?'rgba(255,219,43,.65)':
-      e?'rgba(255,255,228,.09)':pieces[b[i]].block?'rgba(47,47,31,.09)':'',border,active?2.6:1)
+    const {x,y}=m.point(i)
+    const border=e?'rgba(51,75,43,.44)':'rgba(56,85,29,.25)'
+    p.box(x-dx*.491,y-dy*.485,dx*.982,dy*.97,3,
+      e?'rgba(255,255,228,.09)':pieces[b[i]].block?'rgba(47,47,31,.09)':'',border,1)
   }
 }
-function drawRoute(g:App,way:number[],spoiler=false){
+function replayTrail(g:App,way:number[]){
   if(way.length<2)return
   const {p,geo:m}=g,{dx,dy}=m
   const s=Math.min(dx,dy)
   const points=way.map(m.point),flat:number[]=[]
-  if(g.three&&!g.editor){
-    const k=spoiler?points.length-1:0,h=spoiler?k-1:1
-    const a=points[k],b=points[h],trim=spoiler?.792:b.y<a.y?.949:.506
+  if(g.three){
+    const k=points.length-1
+    const a=points[k],b=points[k-1],trim=.792
     points[k]={x:a.x+(b.x-a.x)*trim,y:a.y+(b.y-a.y)*trim}
   }
   points.forEach(a=>flat.push(a.x,a.y))
-  p.line(flat,spoiler?'#336789ab':'#6d481aad',s*.25)
-  p.line(flat,spoiler?'#83e5e9':'#fff7b7',s*.16)
+  p.line(flat,'#336789ab',s*.25)
+  p.line(flat,'#83e5e9',s*.16)
   points.slice(1,-1).forEach(a=>{
-    p.disk(a.x,a.y,s*.088,spoiler?'#226a7d':'#df971c','#fffee2',1)
+    p.disk(a.x,a.y,s*.088,'#226a7d','#fffee2',1)
   })
 }
 function raidPath(g:App,option:RouteChoice){
   const {p,geo:m}=g,{dx,dy}=m,s=Math.min(dx,dy)
-  const points=[g.raid!.pos,...option.chosen]
-  // Solid to the next stop. The dotted continuation needs another move and
-  // may change after a trap. Keep the building itself visible under the marker.
-  drawRoute(g,points.slice(0,option.steps+1))
-  for(let i=option.steps+1;i<points.length;i++){
-    const a=m.point(points[i-1]),b=m.point(points[i])
-    for(const k of [.33,.67,1])p.disk(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k,s*.069,'#fff6b6','#745125',1)
-  }
+  routeLight(g,option)
   for(const i of option.danger){
     const a=m.point(i),x=a.x+dx*.27,y=a.y-dy*.25
     const size=clamp(s*.28,7.5,14)
@@ -217,14 +214,12 @@ function raidPath(g:App,option:RouteChoice){
 }
 function pawn(g:App,from:Step,to:Step,progress:number){
   const {geo:m,p}=g,{dx,dy}=m
-  const a=m.point(from.pos),b=m.point(to.pos)
-  const k=Math.min(progress*1.28,1)
-  const x=a.x+(b.x-a.x)*k,y=a.y+(b.y-a.y)*k
   const size=clamp(Math.min(dx*1.02,dy*1.48),27,95)
+  const {x,y,cy}=flatPawnPose(g,{from,to,progress},size)
   p.oval(x,y+dy*.25,size*.43,dy*.14,'#213b4270')
   p.oval(x,y+dy*.18,size*.46,dy*.17,'#ffeb73')
   p.oval(x,y+dy*.18,size*.37,dy*.11,'#af6a32')
-  const cy=y-size*.36-Math.sin(k*Math.PI)*size*.15+Math.sin(g.t*.005)*1.2
+  if(!g.motion&&!g.replay)restingGoose(g,{x,y:y+dy*.18},size)
   p.disk(x,cy,size*.5,'#fff7d3','rgba(96,52,29,.78)',2)
   p.sprite(to.duck?18:17,x,cy,size*.96)
 }
@@ -272,7 +267,7 @@ export function drawWorld(g:App){
   if(!g.home&&!(live&&g.motion&&g.cinematic&&g.zoom===1))grid(g,b)
   if(replay){
     const trail=replay.r.events.slice(0,replay.idx+1).map(s=>s.pos)
-    drawRoute(g,trail,true)
+    replayTrail(g,trail)
   }
   if(!live)for(let n=0;n<N;n++)building(g,b,n,prank)
   if(e?.recommend!==undefined&&e.b===e.origin){
@@ -280,10 +275,7 @@ export function drawWorld(g:App){
     p.disk(a.x,a.y,s*.42,'#e6940fbb','#fff3a2',2)
     p.label('+',a.x,a.y,s*.66,'#fff')
   }
-  if(e?.preview){
-    const route=path(b,GATE,b.indexOf('V'))
-    if(route)drawRoute(g,[GATE,...route])
-  }
+  if(e?.preview)routeLight(g)
   if(g.home&&!live){
     // A student crosses the courtyard as the player idles.
     const paths=b.split('').map((t,i)=>t===':'&&b[i+1]===':'&&xOf(i)<8?i:-1).filter(i=>i>=0)
@@ -300,6 +292,7 @@ export function drawWorld(g:App){
       if(a>0)flare(p,pos.x+dx*(k%2?.95:.72)*Math.sin(k*77),pos.y-dy*.42-dy*(k%3)*.56,dx*.094*a)
     }
   }
+  if(g.home)pressedBuilding(g)
   if(r&&!replay){
     const selected=previewFor(r,g.target)?.[Number(g.cautious)]
     if(selected)raidPath(g,selected)
@@ -323,24 +316,17 @@ export function drawWorld(g:App){
         const tw=Math.min(dx*1.06,Math.max(44,dx*.77))
         if(!fake&&i!==r.pos)p.tap('目标'+text+' '+i,x-tw/2,ty-11,tw,y-ty+dy*.42+11,()=>g.destination(i))
       }
-      if(g.target>=0){
-        const a=m.point(g.target),s=Math.min(dx,dy)
-        p.disk(a.x,a.y,s*.39,'rgba(255,191,29,.24)','#a56722',4.6)
-        p.disk(a.x,a.y,s*.39,'','#fff27c',2.8)
-        p.disk(a.x,a.y,s*.13,'#fff27c','#a26520')
-      }
     }
   }
+  if(present&&live&&!g.motion&&!replay){
+    const foot=marchFoot(g,lens(g,m),present)
+    restingGoose(g,foot,foot.px)
+  }
+  raidFX(g,live,present)
   if(present&&!live)pawn(g,present.from,present.to,present.progress)
-  if(e&&g.dragPos&&g.drag){
-    const n=tileAt(m,g.dragPos)
-    if(n>=0){
-      const a=m.point(n)
-      p.box(a.x-dx*.5,a.y-dy*.5,dx,dy,4,'#fff09588','#fff7b3',2)
-    }
-    if(!live){
-      const s=Math.max(53,dx)
-      p.tileArt(pieces[e.b[g.drag.tile]].art,g.dragPos.x,g.dragPos.y-s*.6,s)
-    }
+  if(e)editFocus(g,g.dragPos?tileAt(m,g.dragPos):-1)
+  if(e&&g.dragPos&&g.drag&&!live){
+    const s=Math.max(53,dx)
+    p.tileArt(pieces[e.b[g.drag.tile]].art,g.dragPos.x,g.dragPos.y-s*.6,s)
   }
 }

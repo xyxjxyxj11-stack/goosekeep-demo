@@ -45,8 +45,9 @@ async function start(){
   const p=new Ink(ctx,images)
   p.landscape=new Landscape(document.createElement('canvas'))
   const client=PAGES_DEMO?offline(store):await localNetworkClient()
+  const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)')
   const g=new App(p,{
-    client,sound:audio(),reduceMotion:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    client,sound:audio(),get reduceMotion(){return !!motion?.matches},
     announce(text){status.textContent=text},
     preference(name,value){
       const key='goosekeep.setting.'+name
@@ -54,6 +55,7 @@ async function start(){
       return store.read(key)
     }
   })
+  motion?.addEventListener?.('change',()=>g.live())
   function resize(){
     const a=document.getElementById('safe')!.getBoundingClientRect()
     const w=innerWidth,h=innerHeight,pixel=Math.min(devicePixelRatio||1,2.75,Math.sqrt(5200000/(w*h)))

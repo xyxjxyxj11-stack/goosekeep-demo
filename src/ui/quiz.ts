@@ -3,6 +3,7 @@ import {pieces} from '../core/board'
 import {subject,unit} from '../core/questions'
 import {Mission} from '../core/model'
 import {Action,TouchPanel} from './panel'
+import {AnswerPanel,selectionOutline,selectionTime} from './answer-fx'
 import {aqua,brown,ink,red,sub} from './paint'
 import {trapEffect} from './routePreview'
 
@@ -47,6 +48,7 @@ export function question(g:App){
   if(r&&purpose==='flag')q.para('已答对 '+r.right+' / 2 题 · 还可答 '+(3-r.attempts)+' 题 · 不耗行动力',aqua,14,true)
   if(purpose==='challenge')q.para(pieces[piece!].name+' · 答对两道进阶题即可解锁。',aqua,14,true)
   q.para(g.translate&&a.zh?a.zh:a.stem,ink,17,true,false,compact?7:14)
+  const t=selectionTime(g)
   a.options.forEach((txt,i)=>{
     const lines=p.wrap(txt,q.w-66,15,true)
     const h=Math.max(compact?44:47,lines.length*21+17)
@@ -54,6 +56,7 @@ export function question(g:App){
     q.row(h,(x,y,w)=>{
       p.box(x,y,w,h,12,yes?'#def4ed':'#fffaf0',yes?'#258e82':'#d6b378',yes?2.3:1.5)
       p.disk(x+24,y+h*.5,15,yes?'#23867c':'#efdfbb')
+      if(yes)selectionOutline(p,t,x,y,w,h)
       p.label(letter,x+24,y+h*.5,15,yes?'#fff7d4':'#815530')
       lines.forEach((s,k)=>p.label(s,x+49,y+h*.5+(k-(lines.length-1)/2)*21,15,yes?'#154d4d':ink,'left',true,w-62))
       p.tap('选项 '+letter,x,y,w,h,()=>{g.chosen=i})
@@ -65,9 +68,9 @@ export function question(g:App){
   return q
 }
 export function feedback(g:App){
-  const {p,f}=g,{v,q:asked}=g.verdict!
+  const {v,q:asked}=g.verdict!
   const {good,chosen,key,why,quiz,reward}=v
-  const q=new TouchPanel(p,f,good?'答对了！':'再看一步',good?27:31,()=>g.afterAnswer(),f.wide&&f.scale<.85?717:540)
+  const q=new AnswerPanel(g,good)
   const u=unit(quiz.unit),r=g.raid
   let next='继续冒险',detail=reward
   if(r){
@@ -82,8 +85,8 @@ export function feedback(g:App){
   q.para(subject(u.subject).name+' · '+u.name+'  /  '+u.stage,sub,14)
   q.para(quiz.stem,ink,16,true)
   if(quiz.zh)q.para(quiz.zh,sub,14)
-  if(!good)q.para('你的选择  '+'ABCD'[chosen]+'   '+quiz.options[chosen],red,15,true)
-  q.para('正确答案  '+'ABCD'[key]+'   '+quiz.options[key],aqua,16,true)
+  if(!good)q.answer('你的选择  '+'ABCD'[chosen]+'   '+quiz.options[chosen],false)
+  q.answer('正确答案  '+'ABCD'[key]+'   '+quiz.options[key],true)
   q.head('解题思路')
   q.para(why,ink,15)
   if(detail||!r)q.para(detail||'挑战进度已保存',good?aqua:brown,15,true)
