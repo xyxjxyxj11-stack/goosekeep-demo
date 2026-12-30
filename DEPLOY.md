@@ -1,4 +1,4 @@
-# 鹅堡学院 0.5.0 部署指南
+# 鹅堡学院 0.6.0 部署指南
 
 [在线试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/) · [热气球巡游](https://xyxjxyxj11-stack.github.io/goosekeep-demo/?tour=1) · [玩法与工程说明](README.md)
 

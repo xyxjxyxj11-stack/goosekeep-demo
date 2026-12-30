@@ -2,7 +2,7 @@
 
 [可玩版本档案](https://xyxjxyxj11-stack.github.io/goosekeep-demo/versions/) · [联机运行说明](https://github.com/xyxjxyxj11-stack/goosekeep-demo/blob/source/DEPLOY.md)
 
-出征时可先比较两条路线的消耗和机关。实线走到下一个停靠点，虚线表示之后的路线。确认后才出发。
+建造时看亮起的落点，出征时沿着高亮路线看下一站。实线走到下一个停靠点，虚线表示之后的路线，确认后才出发。机关触发与答题结果有独立的视觉反馈。
 
 [在线试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/) · [热气球巡游](https://xyxjxyxj11-stack.github.io/goosekeep-demo/?tour=1) · [下载旧版 0.3.0 工程](https://github.com/xyxjxyxj11-stack/goosekeep-demo/raw/refs/heads/main/Goosekeep-0.3.0.zip) · [部署指南](DEPLOY.md)
 

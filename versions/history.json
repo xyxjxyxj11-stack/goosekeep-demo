@@ -16,5 +16,11 @@
     "folder": "v0.5.0",
     "commit": "e96416be23970feab2e6bdb860a6954a35f56b21",
     "sha256": "ec14071eacf99aa715263ce2acdeb5008192d0edbfd354e252e82aef4ca2adf4"
+  },
+  {
+    "version": "v0.6.0",
+    "folder": "v0.6.0",
+    "commit": "1e9658263ca8fad96d0ed4c8003fcf4ce87e9bb1",
+    "sha256": "24b394fff220853086d5c7be77ee1a3726360f745585370f8ea8095682bb8f48"
   }
 ]
