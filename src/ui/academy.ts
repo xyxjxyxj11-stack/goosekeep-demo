@@ -1,16 +1,17 @@
 import type {App} from '../app'
 import {basic,pieces,rares,studyPieces} from '../core/board'
 import {courses,subject,unit} from '../core/questions'
-import {Mission} from '../core/model'
-import {Action,Panel} from './panel'
-import {aqua,brown,cream,ink,red,sub} from './paint'
+import {question,feedback} from './quiz'
+import {menuRow} from './menuRows'
+import {Action,TouchPanel} from './panel'
+import {aqua,brown,cream,ink,sub} from './paint'
 export function pickUnits(g:App){
   g.units=g.me.units.slice()
   g.subject=Math.max(0,courses.findIndex(c=>c.units.some(u=>g.units.includes(u.id))))
   g.navigate('units')
 }
 function academy(g:App){
-  const {p,f,me}=g,q=new Panel(p,f,'皇家学院',21,()=>g.close(),500)
+  const {p,f,me}=g,q=new TouchPanel(p,f,'皇家学院',21,()=>g.close(),500)
   q.head('爱德思 IAL  ·  AS / A2','已选 '+me.units.length+' 个单元')
   q.row(70,(x,y,w,h)=>{
     p.box(x,y,w,h,14,p.grad(y,h,'#255c72','#123f58'),'#e2af59',1.6)
@@ -22,27 +23,29 @@ function academy(g:App){
       if(i)p.line([x+i*w/3,y+13,x+i*w/3,y+h-13],'#437789',1.5)
     })
   },12)
-  q.actions([['调整选科',()=>pickUnits(g),'paper'],['错题本',()=>g.navigate('wrong'),'blue'],['稀有图鉴',()=>g.navigate('library'),'teal']])
+  menuRow(q,[['调整选科',()=>pickUnits(g)],['错题本',()=>g.navigate('wrong')],['稀有图鉴',()=>g.navigate('library')]])
   q.head('按单元练习','答对 +24 金币')
   for(const id of me.units){
     const u=unit(id),c=subject(u.subject),score=me.stats[id]
     q.row(51,(x,y,w,h)=>{
-      p.box(x,y,w,h,11,'#fffaf0','#dec18b',1.5)
+      const name='练习'+c.name+u.name
+      if(p.pressed===name)p.box(x,y,w,h,11,'#ffe5ad')
+      else if(id!==me.units[0])p.line([x+8,y-3,x+w-8,y-3],'#e5cda4',1)
       p.sprite(c.art,x+26,y+25,41)
       p.label(c.name+' · '+u.name,x+52,y+16,15,ink,'left',true,w-121)
       p.label(u.stage+'   '+(score?'答对 '+score[0]+' / '+score[1]:'还没练习'),x+52,y+36,12.5,sub,'left',false,w-126)
-      p.label('练习  ›',x+w-12,y+25,14,aqua,'right')
-      p.tap('练习'+c.name+u.name,x,y,w,h,()=>{
+      p.label('练习  ›',x+w-12,y+25,14,'#176f66','right')
+      p.tap(name,x,y,w,h,()=>{
         g.practiceUnit=id;g.send({k:'ask',purpose:'study',unit:id})
       })
     },6)
   }
-  q.para('英文原创题，可看中文翻译和解析。请在「调整选科」中勾选你已学过的单元。攻城和练习共用这份范围。')
+  q.para('攻城和练习共用选科范围。英文原创题可查看中文翻译和解析。')
   q.footer(['混合练习',()=>{g.practiceUnit='';g.send({k:'ask',purpose:'study'})},'honey',21])
   return q
 }
 function unitPicker(g:App){
-  const {p,f}=g,q=new Panel(p,f,'调整选科',21,()=>g.close(),516)
+  const {p,f}=g,q=new TouchPanel(p,f,'调整选科',21,()=>g.close(),516)
   const course=courses[g.subject]
   q.para('只勾选已经学过的单元。攻城时，即使对手布置了别科机关，也能用你的选科来解。',sub,14)
   const cats:Action[]=courses.map((c,i)=>[c.name,()=>{g.subject=i;g.modal!.scroll=0},i===g.subject?'honey':'paper'])
@@ -78,7 +81,7 @@ function unitPicker(g:App){
   return q
 }
 function wrong(g:App){
-  const {p,me,f}=g,q=new Panel(p,f,'错题本',21,()=>g.close(),510)
+  const {p,me,f}=g,q=new TouchPanel(p,f,'错题本',21,()=>g.close(),510)
   if(!me.wrong.length){
     q.row(117,(x,y,w,h)=>p.sprite(31,x+w/2,y+h/2,110))
     q.para('暂时没有错题。答错的知识点会留在这里，下次做对就能移出。',sub,15,false,true)
@@ -90,54 +93,6 @@ function wrong(g:App){
     })
   }
   q.footer(['返回学院',()=>g.close(),'blue'],['重练第一题',me.wrong.length?()=>g.send({k:'ask',purpose:'review',index:0}):undefined,'honey'])
-  return q
-}
-const titles:Record<Mission,string>={study:'学院练习',review:'错题重练',challenge:'稀有图纸挑战',team:'三人协作',trap:'化解机关',scout:'侦察金库',flag:'夺旗挑战'}
-function question(g:App){
-  const {p,f}=g,{purpose,q:a,piece}=g.me.quiz!
-  const q=new Panel(p,f,titles[purpose],21,()=>g.send({k:'skip'}),544)
-  const u=unit(a.unit),c=subject(u.subject)
-  q.head(c.name+' · '+u.name,u.stage+' · '+(a.level===2?'进阶题':'短题'))
-  if(purpose==='scout')q.para('答对能辨别真假金库，并补充 2 点行动力。',aqua,14,true)
-  if(purpose==='flag')q.para('夺旗进度 '+g.raid!.right+'/2，剩余 '+(3-g.raid!.attempts)+' 次机会。',aqua,14,true)
-  if(purpose==='challenge')q.para(pieces[piece!].name+' · 答对两道进阶题即可解锁。',aqua,14,true)
-  q.para(g.translate&&a.zh?a.zh:a.stem,ink,17,true,false,14)
-  a.options.forEach((txt,i)=>{
-    const lines=p.wrap(txt,q.w-66,15,true)
-    const h=Math.max(47,lines.length*21+17)
-    const yes=g.chosen===i,letter='ABCD'[i]
-    q.row(h,(x,y,w)=>{
-      p.box(x,y,w,h,12,yes?'#def4ed':'#fffaf0',yes?'#258e82':'#d6b378',yes?2.3:1.5)
-      p.disk(x+24,y+h*.5,15,yes?'#23867c':'#efdfbb')
-      p.label(letter,x+24,y+h*.5,15,yes?'#fff7d4':'#815530')
-      lines.forEach((s,k)=>p.label(s,x+49,y+h*.5+(k-(lines.length-1)/2)*21,15,yes?'#154d4d':ink,'left',true,w-62))
-      p.tap('选项 '+letter,x,y,w,h,()=>{g.chosen=i})
-    },8)
-  })
-  if(g.raid)q.para('跳过会用掉这次机会，已获得的星级不受影响。',sub,13)
-  q.footer([g.raid?'放弃本题':'稍后再做',()=>g.send({k:'skip'}),'paper'],
-    [g.translate?'英文原题':'中文翻译',a.zh?()=>{g.translate=!g.translate;g.modal!.scroll=0;g.live()}:undefined,'blue'],
-    ['提交答案',g.chosen>=0?()=>g.send({k:'answer',question:a.id,choice:g.chosen}):undefined,'teal'])
-  return q
-}
-function feedback(g:App){
-  const {p,f}=g,{v,q:asked}=g.verdict!
-  const {good,chosen,key,why,quiz,reward}=v
-  const q=new Panel(p,f,good?'答对了！':'再看一步',good?27:31,()=>g.afterAnswer(),540)
-  const u=unit(quiz.unit)
-  q.para(subject(u.subject).name+' · '+u.name+'  /  '+u.stage,sub,14)
-  q.para(quiz.stem,ink,16,true)
-  if(quiz.zh)q.para(quiz.zh,sub,14)
-  if(!good)q.para('你的选择  '+'ABCD'[chosen]+'   '+quiz.options[chosen],red,15,true)
-  q.para('正确答案  '+'ABCD'[key]+'   '+quiz.options[key],aqua,16,true)
-  q.head('解题思路')
-  q.para(why,ink,15)
-  q.para(reward||'挑战进度已保存',good?aqua:brown,15,true)
-  const again=asked.purpose==='study'||asked.purpose==='review'&&!!g.me.wrong.length||
-    asked.purpose==='challenge'&&!g.me.unlocked.includes(asked.piece!)||asked.purpose==='team'&&!good&&!!g.view.team
-  const action:Action=[g.raid?'继续冒险':asked.purpose==='team'?'回到小队':asked.purpose==='challenge'?'查看图纸':'返回',()=>g.afterAnswer(),again?'paper':'teal']
-  if(again)q.footer(action,[good?'再来一题':'继续练习',()=>g.afterAnswer(true),'honey'])
-  else q.footer(action)
   return q
 }
 export function unlockReason(t:string){
@@ -152,7 +107,7 @@ export function unlockReason(t:string){
 }
 export function choosePiece(g:App,t:string){g.piece=t;g.navigate('piece')}
 function library(g:App){
-  const {p,f,me}=g,q=new Panel(p,f,'建筑图鉴',29,()=>g.close(),504)
+  const {p,f,me}=g,q=new TouchPanel(p,f,'建筑图鉴',29,()=>g.close(),504)
   q.para('每座城堡最多放 3 座稀有建筑。点开图纸，查看效果和获取方式。')
   q.head('学科稀有建筑',rares.filter(x=>me.unlocked.includes(x)).length+' / '+rares.length+' 已获得')
   for(const t of [...rares,'B','J','A','U']){
@@ -169,7 +124,7 @@ function library(g:App){
 }
 function pieceDetail(g:App){
   const {p,f,me,piece:t}=g,piece=pieces[t],owned=me.unlocked.includes(t)
-  const q=new Panel(p,f,piece.name,piece.art,()=>g.close(),480)
+  const q=new TouchPanel(p,f,piece.name,piece.art,()=>g.close(),480)
   q.row(122,(x,y,w,h)=>p.sprite(piece.art,x+w/2,y+h/2,120))
   q.para(piece.help,ink,15,true,true)
   q.head('解锁条件',owned?'已获得':'造价 '+piece.price+' 金币')
@@ -189,7 +144,7 @@ function pieceDetail(g:App){
   return q
 }
 function tools(g:App){
-  const {p,f,me}=g,q=new Panel(p,f,'建筑工坊',20,()=>g.close(),536)
+  const {p,f,me}=g,q=new TouchPanel(p,f,'建筑工坊',20,()=>g.close(),536)
   q.head('通用建筑','金币 '+me.gold)
   q.para('点选下方建筑后，在空格或石板路上放置。拆除会原价返还。')
   for(const t of [...basic,...rares]){

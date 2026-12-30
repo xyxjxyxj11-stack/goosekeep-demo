@@ -1,4 +1,8 @@
-# 鹅堡学院 · 0.4.0
+# 鹅堡学院 · 0.5.0
+
+[历代试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/versions/) · [上一版 v0.4.0](https://xyxjxyxj11-stack.github.io/goosekeep-demo/versions/v0.4.0/)
+
+主城突出出征入口，星星和金币可以分别查看。选中目标后先看步数、机关和下一个停靠点，点出发才移动。两条路一样长时也能看清途中的差别。
 
 [在线试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/) · [乘热气球](https://xyxjxyxj11-stack.github.io/goosekeep-demo/?tour=1) · [部署指南与 Mac 使用方法](DEPLOY.md)
 

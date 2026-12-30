@@ -3,10 +3,10 @@ import {pieces} from '../core/board'
 import {Mode,teamInfo,username} from '../core/model'
 import {courses} from '../core/questions'
 import {aqua,brown,cream,ink,navy} from './paint'
-import {Action,Panel} from './panel'
+import {Action,TouchPanel} from './panel'
 function team(g:App){
   const {p,f,me,view}=g,t=view.team,local=g.client.mode==='offline'
-  const q=new Panel(p,f,t?teamInfo[t.mode].title:'三人小队',22,()=>g.close(),516)
+  const q=new TouchPanel(p,f,t?teamInfo[t.mode].title:'三人小队',22,()=>g.close(),516)
   const identity:Action=['切换城主',()=>g.navigate('profiles'),'paper']
   if(!t){
     const last=me.lastTeam
@@ -70,7 +70,7 @@ function team(g:App){
 }
 function teamNew(g:App){
   const m=teamInfo[g.pickedTeam]
-  const q=new Panel(g.p,g.f,m.title,22,()=>g.close(),500)
+  const q=new TouchPanel(g.p,g.f,m.title,22,()=>g.close(),500)
   q.card(pieces[m.reward].art,m.name,m.desc+'每人都能获得「'+pieces[m.reward].name+'」和 50 经验。')
   q.head('额外学科图纸','可不选')
   q.para('选中后，第 3 位入队的同学要答一道指定学科的进阶题。完成时全队都能解锁这张图纸。')
@@ -81,7 +81,7 @@ function teamNew(g:App){
 }
 function teamLeave(g:App){
   const other=g.infoTile>=0
-  const q=new Panel(g.p,g.f,other?'队员替补':'离开小队',22,()=>g.close(),460)
+  const q=new TouchPanel(g.p,g.f,other?'队员替补':'离开小队',22,()=>g.close(),460)
   const t=g.view.team
   if(!t){q.para('队伍状态已变化，返回查看最新进度。');return q}
   const mine=t.members.findIndex(m=>m?.id===g.me.id)
@@ -99,7 +99,7 @@ function teamLeave(g:App){
 }
 function pad(g:App){
   const {p,f}=g,join=g.purpose==='join'
-  const q=new Panel(p,f,join?'输入队伍码':'输入城主编号',join?22:28,()=>g.close(),390)
+  const q=new TouchPanel(p,f,join?'输入队伍码':'输入城主编号',join?22:28,()=>g.close(),390)
   q.row(58,(x,y,w,h)=>{
     p.box(x,y,w,h,12,'#f1dfb7','#c69b61',1.6)
     p.label(g.digits.padEnd(6,'–').split('').join('  '),x+w*.5,y+h*.5,25,navy)

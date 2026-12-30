@@ -96,28 +96,45 @@ async function start(){
   window.addEventListener('keydown',e=>{if(!e.altKey&&!e.ctrlKey&&!e.metaKey)g.key(e.key)})
   window.addEventListener('pageshow',()=>g.onResume())
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)g.onResume()})
-  let old=''
+  // Controls on the floating islands move a little every frame. Keep each
+  // accessible button (and its keyboard focus) while it is still visible.
+  // Never retain a hit callback, which can reference an obsolete raid.
+  type Mirror={el:HTMLButtonElement;frame:number;index:number;x:number;y:number;w:number;h:number}
+  const buttons=new Map<string,Mirror>()
+  let frameId=0
   function mirror(){
     const scale=g.f.scale
-    const signature=p.hits.map(h=>[h.label,Math.round(h.x*scale),Math.round(h.y*scale),Math.round(h.w*scale),Math.round(h.h*scale)].join('|')).join('/')
-    if(signature===old)return
-    old=signature
-    const seen=new Map<string,HTMLButtonElement>()
-    for(const btn of Array.from(access.querySelectorAll('button')))seen.set(btn.getAttribute('aria-label')!,btn)
-    for(const h of p.hits){
-      const a=seen.get(h.label)||document.createElement('button')
-      a.setAttribute('aria-label',h.label)
-      a.style.cssText='left:'+h.x*scale+'px;top:'+h.y*scale+'px;width:'+h.w*scale+'px;height:'+h.h*scale+'px'
-      const label=h.label
-      a.onclick=()=>{
-        if(g.busy)return
-        const now=p.hits.find(t=>t.label===label)
-        if(now){g.sound('tap');now.on();g.live()}
+    frameId++
+    for(let i=0;i<p.hits.length;i++){
+      const hit=p.hits[i],label=hit.label
+      let key=label,n=0
+      while(buttons.get(key)?.frame===frameId)key=label+'\u0000'+ ++n
+      let current=buttons.get(key)
+      if(!current){
+        const el=document.createElement('button')
+        el.setAttribute('aria-label',label)
+        const button:Mirror={el,frame:0,index:i,x:NaN,y:NaN,w:NaN,h:NaN}
+        el.onclick=()=>{
+          const now=p.hits[button.index]
+          if(g.busy||!now||now.label!==label)return
+          g.sound('tap');now.on();g.live()
+        }
+        buttons.set(key,button)
+        access.appendChild(el)
+        current=button
       }
-      if(!a.parentNode)access.appendChild(a)
-      seen.delete(h.label)
+      current.frame=frameId
+      current.index=i
+      const x=hit.x*scale,y=hit.y*scale,w=hit.w*scale,h=hit.h*scale
+      if(Math.round(x)!==Math.round(current.x)){current.x=x;current.el.style.left=x+'px'}
+      if(Math.round(y)!==Math.round(current.y)){current.y=y;current.el.style.top=y+'px'}
+      if(Math.round(w)!==Math.round(current.w)){current.w=w;current.el.style.width=w+'px'}
+      if(Math.round(h)!==Math.round(current.h)){current.h=h;current.el.style.height=h+'px'}
     }
-    for(const el of seen.values())el.remove()
+    for(const [key,button] of buttons)if(button.frame!==frameId){
+      button.el.remove()
+      buttons.delete(key)
+    }
   }
   function draw(){
     if(g.update())mirror()

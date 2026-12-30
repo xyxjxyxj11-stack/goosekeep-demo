@@ -1,12 +1,13 @@
 import {GATE,boardCost,corePieces,counts,isTile,path,pieces,place,rares,rareCount,swap,validateBoard,xOf,yOf,at} from './core/board'
 import {Cmd,Client,Mode,Report,View,OpenQuiz,Verdict} from './core/model'
 import {onKeep,Raid} from './core/raid'
-import {clamp,dist,Ink,inside,Pt,Sound} from './ui/paint'
+import {Box,clamp,dist,Ink,inside,Pt,Sound} from './ui/paint'
 import {Frame,Popup} from './ui/panel'
 import {drawWorld,Geometry,mapLayout,tileAt} from './ui/world'
 import {firstAngle,flightYaw} from './ui/diorama'
 import {drawHud,drawOverlay} from './ui/hud'
 import {drawMenu} from './ui/menus'
+import {previewFor,type RouteChoice} from './ui/routePreview'
 export interface Engine{
   client:Client
   reduceMotion?:boolean
@@ -15,7 +16,7 @@ export interface Engine{
   announce(text:string):void
 }
 export type Page='more'|'help'|'profile'|'profiles'|'appearance'|'privacy'|'blocks'|'settings'|'study'|'units'|'wrong'|'quiz'|'feedback'|'library'|'piece'|'team'|'teamNew'|'teamLeave'|'raidList'|'opponents'|'pad'|'reports'|'defender'|'feedbackForm'|'info'|'prank'|'prankView'|'camp'|'result'|'trap'|'flag'|'tools'|'discard'|'tasks'|'goal'|'withdraw'
-export type Modal=Popup&{page:Page}
+export type Modal=Popup&{page:Page;confirmSkip?:{scroll:number}}
 type Editor={recommend?:number;b:string;prev:string[];tool:string;sel:number;version:number;origin:string;preview:boolean}
 type Drag={start:Pt;startScroll:number;label:string;tile:number;last:number;orig:Pt;before:string;angle:number;tilt:number;spin:boolean;kind:'tap'|'orbit'|'scroll'|'map'|'pan'|'edit'|'pinch'|'no'}
 type Motion={old:Raid;start:number;duration:number}
@@ -54,6 +55,9 @@ export class App {
   result:Report|null=null
   target=-1
   cautious=false
+  raidControls:Box[]=[]
+  previewAt=0
+  confirmMove:RouteChoice|null=null
   subject=0
   units:string[]=[]
   nick=0
@@ -155,7 +159,7 @@ export class App {
     finally{this.busy=false;this.dirty=true}
   }
   resetUi(){
-    this.editor=null;this.motion=null;this.replay=null;this.target=-1;this.query=''
+    this.editor=null;this.motion=null;this.replay=null;this.cancelRoute();this.query=''
     this.verdict=null;this.result=null;this.chosen=-1;this.translate=false;this.practiceUnit=''
     this.clear();this.resetZoom()
   }
@@ -184,10 +188,10 @@ export class App {
       }
       if(cmd.k==='start'){
         this.resetUi()
-        this.say('先开红顶金库，拿到一星就能结算')
+        this.toast.until=0
       }
       if(cmd.k==='move'||cmd.k==='pass'){
-        this.clear();this.target=-1;this.toast.until=0
+        this.clear();this.cancelRoute();this.toast.until=0
         if(old&&v.me.raid){
           const count=v.me.raid.events.length-old.events.length
           const reward=v.me.raid.events.at(-1)?.kind==='star'?420:0
@@ -254,16 +258,28 @@ export class App {
     if(this.raid?.stars){this.praline=1;this.navigate('prank')}
     else this.navigate('withdraw')
   }
+  cancelRoute(){
+    this.target=-1;this.cautious=false;this.confirmMove=null
+    this.dirty=true
+  }
+  selectRoute(cautious:boolean){
+    this.cautious=cautious;this.previewAt=Date.now();this.confirmMove=null;this.toast.until=0
+    this.dirty=true
+  }
   destination(n:number){
     const r=this.raid
     if(!r||this.motion||r.end)return
     if(r.trap!==null){this.navigate('trap',false);return}
     if(n===r.pos){
-      if(onKeep(r))this.navigate('flag',false)
-      else {this.target=-1;this.say('点选想去的方格')}
+      if(onKeep(r)){this.cancelRoute();this.navigate('flag',false)}
+      else {this.cancelRoute();this.say('点选想去的方格')}
     }else if(path(r.board,r.pos,n)){
-      if(this.target===n)this.go()
-      else {this.target=n;this.cautious=false}
+      if(this.target===n){
+        // Keep a deliberate second tap on a clear path as a shortcut. A fast
+        // double tap, a hazard or a final move always leaves the preview open.
+        const plan=previewFor(r,n)?.[Number(this.cautious)]
+        if(plan&&!plan.hazards&&!plan.exhausts&&!plan.unknown&&Date.now()-this.previewAt>=480)this.go()
+      }else {this.target=n;this.selectRoute(false)}
     }else this.say('这里不能通过，换一格试试')
     this.dirty=true
   }
@@ -279,6 +295,12 @@ export class App {
   }
   go(){
     if(this.target<0)return this.nextGoal()
+    if(!this.raid||this.motion||this.busy)return
+    const plan=previewFor(this.raid,this.target)?.[Number(this.cautious)]
+    if(!plan)return this.cancelRoute()
+    if(plan.exhausts&&this.confirmMove!==plan){
+      this.confirmMove=plan;this.dirty=true;return
+    }
     this.send({k:'move',tile:this.target,cautious:this.cautious})
   }
   beginEdit(tool='move'){
@@ -329,6 +351,8 @@ export class App {
   pointerDown(a:Pt){
     if(!this.f||this.busy||this.pinch)return
     const hit=this.p.hit(a),tile=this.geo?tileAt(this.geo,a):-1
+    if(this.raid&&!this.modal&&(!hit||this.p.hits.indexOf(hit)<this.sceneHits)&&
+      this.raidControls.some(box=>inside(a,box)))return
     const d:Drag=this.drag={start:a,startScroll:this.modal?.scroll||0,label:hit?.label||'',tile,last:tile,
       orig:{x:this.camera.x,y:this.camera.y},before:this.editor?.b||'',kind:'tap',
       angle:this.angle,tilt:this.tilt,spin:!!this.view&&this.home&&this.three&&!this.modal&&(!hit||this.p.hits.indexOf(hit)<this.sceneHits)}
@@ -376,7 +400,7 @@ export class App {
     if(d.kind==='tap'){
       const hit=this.p.hit(a)
       if(hit&&hit.label===d.label){this.sound(hit.sound||'tap');hit.on()}
-    }else if(d.kind==='map'&&this.raid){
+    }else if(d.kind==='map'&&this.raid&&!this.raidControls.some(box=>inside(a,box))){
       const tile=tileAt(this.geo,a)
       if(tile!==-1){this.sound('tap');this.destination(tile)}
     }else if(d.kind==='edit'&&e){
@@ -428,9 +452,9 @@ export class App {
       const h=this.p.hits.find(t=>t.label==='关闭')
       if(h)h.on()
       else if(this.editor&&!this.modal){this.selectTool('move')}
-      else if(this.raid)this.target=-1
+      else if(this.raid)this.cancelRoute()
     }
-    if(this.page==='quiz'&&/^[a-dA-D1-4]$/.test(key))this.chosen='abcd'.includes(key.toLowerCase())?'abcd'.indexOf(key.toLowerCase()):Number(key)-1
+    if(this.page==='quiz'&&!this.modal?.confirmSkip&&/^[a-dA-D1-4]$/.test(key))this.chosen='abcd'.includes(key.toLowerCase())?'abcd'.indexOf(key.toLowerCase()):Number(key)-1
     this.dirty=true
   }
   onResume(){

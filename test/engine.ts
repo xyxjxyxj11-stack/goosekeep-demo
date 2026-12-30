@@ -1,3 +1,4 @@
+import './route.test'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {emptyRealm,execute,register} from '../src/core/game'

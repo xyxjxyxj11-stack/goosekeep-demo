@@ -77,6 +77,7 @@ export class Panel {
     p.cross(x+width-25,y+23,35,this.close)
     const body={x:x+this.inset-3,y:y+cap,w:this.w+6,h:h-cap-footer}
     state.body=body;state.max=Math.max(0,this.size+10-body.h)
+    if(state.max<.01)state.max=0
     state.scroll=clamp(state.scroll,0,state.max)
     c.save()
     p.path(body.x,body.y,body.w,body.h,4);c.clip()
@@ -96,5 +97,30 @@ export class Panel {
       p.line([x+12,y+h-footer,x+width-12,y+h-footer],'#dab877',1.3)
       this.actionRow(bottom,x+this.inset,y+h-footer+8,this.w,44)
     }
+  }
+}
+
+// The landscape map can zoom out further than readable quiz text. Scale the
+// entire panel (including its clipped hit boxes and scroll offsets) together.
+export class TouchPanel extends Panel {
+  private factor:number
+  constructor(p:Ink,f:Frame,title:string,icon:number,close:()=>void,width=478){
+    const z=f.wide?Math.max(1,.85/f.scale):1
+    const fit=z===1?f:{...f,w:f.w/z,h:f.h/z,T:f.T/z,B:f.B/z,L:f.L/z,R:f.R/z,capsule:f.capsule/z,scale:f.scale*z}
+    super(p,fit,title,icon,close,width)
+    this.factor=z
+  }
+  override draw(state:Popup){
+    const z=this.factor
+    if(z===1)return super.draw(state)
+    const view:Popup={scroll:state.scroll/z,max:0}
+    const {p}=this
+    p.c.save();p.c.scale(z,z)
+    super.draw(view)
+    p.c.restore()
+    for(const b of p.hits){b.x*=z;b.y*=z;b.w*=z;b.h*=z}
+    const b=view.body!
+    state.body={x:b.x*z,y:b.y*z,w:b.w*z,h:b.h*z}
+    state.scroll=view.scroll*z;state.max=view.max*z
   }
 }

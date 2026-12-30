@@ -5,6 +5,18 @@ unset GIT_INDEX_FILE GIT_DIR GIT_WORK_TREE
 rev=$(git rev-parse HEAD)
 if [ "${1:-}" = check ]; then
   [ "$(git show main:game-update.json | grep -c "$rev")" = 1 ] || { echo "构建未完成，请运行 bash .hooks/post-commit 后再 push"; exit 1; }
+  git show main:game-update.json | node -e '
+    const {execFileSync: git} = require("node:child_process")
+    const {createHash} = require("node:crypto")
+    const current = JSON.parse(require("node:fs").readFileSync(0, "utf8"))
+    const read = name => git("git", ["show","main:"+name], {maxBuffer:32*1024*1024})
+    const latest = JSON.parse(read("versions/history.json")).at(-1)
+    const page = read("index.html")
+    if (latest.commit !== current.commit || latest.sha256 !== current.sha256 ||
+        !read("versions/"+latest.folder+"/index.html").equals(page) ||
+        createHash("sha256").update(page).digest("hex") !== current.sha256)
+      throw Error("静态网页与版本档案不一致")
+  '
   exit 0
 fi
 base=$(git rev-parse main)
@@ -18,7 +30,9 @@ hash=$(shasum -a 256 "$file" | awk '{print $1}')
 printf '{"game":"goosekeep","commit":"%s","sha256":"%s"}\n' "$rev" "$hash" > "$tmp/feed"
 export GIT_INDEX_FILE="$tmp/gitindex"
 git read-tree "$base"
+node "$tmp/.hooks/archive-pages.cjs" "$base" "$file" "$tmp/feed"
 git update-index --add --cacheinfo 100644 "$(git hash-object -w "$tmp/.hooks/pages.md")" README.md
+git update-index --add --cacheinfo 100644 "$(git hash-object -w "$tmp/DEPLOY.md")" DEPLOY.md
 git update-index --add --cacheinfo 100644 "$(git hash-object -w "$file")" index.html
 git update-index --add --cacheinfo 100644 "$(git hash-object -w "$tmp/feed")" game-update.json
 new=$(git commit-tree "$(git write-tree)" -p "$base" -m "Publish goosekeep from $rev")

@@ -2,7 +2,8 @@ import type {App} from '../app'
 import {lens,orbitPoint} from './diorama'
 import {GATE,N,SIDE,pieces,xOf,yOf,at,path} from '../core/board'
 import {activePrank} from '../core/model'
-import {compareRoutes,Step} from '../core/raid'
+import type {Step} from '../core/raid'
+import {previewFor,type RouteChoice} from './routePreview'
 import {Box,clamp,Ink,inside,Pt} from './paint'
 export type Geometry={isle:Box;grid:Box;dx:number;dy:number;center:Pt;point:(i:number)=>Pt}
 export function mapLayout(g:App):Geometry{
@@ -10,7 +11,7 @@ export function mapLayout(g:App):Geometry{
   const {wide,T,B,L,R,capsule}=f
   const short=B-T<635
   const start=T+capsule+(g.home?(wide?(short?79:93):82):70)
-  const end=B-(g.home?(wide?87:100):g.editor?(short?108:140):g.raid?110:100)
+  const end=B-(g.home?(wide?87:100):g.editor?(short?108:140):g.raid?(B-T-capsule<520?126:110):100)
   const height=end-start
   const maxW=(R-L)*(wide?.82:1.045)
   const ratio=wide?(g.home?1.52:1.58):clamp((R-L)/height,g.home?1.02:.96,1.46)
@@ -197,6 +198,23 @@ function drawRoute(g:App,way:number[],spoiler=false){
     p.disk(a.x,a.y,s*.088,spoiler?'#226a7d':'#df971c','#fffee2',1)
   })
 }
+function raidPath(g:App,option:RouteChoice){
+  const {p,geo:m}=g,{dx,dy}=m,s=Math.min(dx,dy)
+  const points=[g.raid!.pos,...option.chosen]
+  // Solid to the next stop. The dotted continuation needs another move and
+  // may change after a trap. Keep the building itself visible under the marker.
+  drawRoute(g,points.slice(0,option.steps+1))
+  for(let i=option.steps+1;i<points.length;i++){
+    const a=m.point(points[i-1]),b=m.point(points[i])
+    for(const k of [.33,.67,1])p.disk(a.x+(b.x-a.x)*k,a.y+(b.y-a.y)*k,s*.069,'#fff6b6','#745125',1)
+  }
+  for(const i of option.danger){
+    const a=m.point(i),x=a.x+dx*.27,y=a.y-dy*.25
+    const size=clamp(s*.28,7.5,14)
+    p.disk(x,y,size,'#b93724','#fff1b5',1.7)
+    p.label('!',x,y+.3,size*1.55,'#fff7d7')
+  }
+}
 function pawn(g:App,from:Step,to:Step,progress:number){
   const {geo:m,p}=g,{dx,dy}=m
   const a=m.point(from.pos),b=m.point(to.pos)
@@ -283,8 +301,8 @@ export function drawWorld(g:App){
     }
   }
   if(r&&!replay){
-    const arr=compareRoutes(r,g.target,g.cautious)?.chosen
-    if(arr)drawRoute(g,[r.pos,...arr])
+    const selected=previewFor(r,g.target)?.[Number(g.cautious)]
+    if(selected)raidPath(g,selected)
     if(!g.motion){
       if(r.stars>0&&r.medalTile!==undefined&&!r.carrying&&!r.end){
         const a=m.point(r.medalTile)
