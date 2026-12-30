@@ -1,5 +1,9 @@
 # 鹅堡学院 · Goosekeep Academy
 
+[可玩版本档案](https://xyxjxyxj11-stack.github.io/goosekeep-demo/versions/) · [联机运行说明](https://github.com/xyxjxyxj11-stack/goosekeep-demo/blob/source/DEPLOY.md)
+
+出征时可先比较两条路线的消耗和机关。实线走到下一个停靠点，虚线表示之后的路线。确认后才出发。
+
 [在线试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/) · [热气球巡游](https://xyxjxyxj11-stack.github.io/goosekeep-demo/?tour=1) · [下载旧版 0.3.0 工程](https://github.com/xyxjxyxj11-stack/goosekeep-demo/raw/refs/heads/main/Goosekeep-0.3.0.zip) · [部署指南](DEPLOY.md)
 
 建造一座 9 × 9 的海岛城堡，带一队鹅闯金库、夺校旗。游戏把 A Level 数学、物理、化学、生物、会计和经济练习融入攻城和建筑解锁。网页试玩免费，进度保存在当前浏览器。

@@ -1,4 +1,4 @@
-# 鹅堡学院 0.3.0 部署指南
+# 鹅堡学院 0.5.0 部署指南
 
 [在线试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/) · [热气球巡游](https://xyxjxyxj11-stack.github.io/goosekeep-demo/?tour=1) · [玩法与工程说明](README.md)
 
@@ -41,6 +41,7 @@ pnpm run pages
 
 ```sh
 pnpm run smoke
+pnpm run test:menu
 pnpm run test:pages
 pnpm run test:3d
 ```
@@ -62,6 +63,14 @@ node dist/server.cjs --lan
 `PORT` 可指定端口。`GOOSE_DATA` 可指定数据目录，默认使用 `.local/`。升级测试服前先停止进程并备份该目录。数据库、玩家身份和私有配置请留在本机，交付包不含这些数据。
 
 当前测试服使用 HTTP、匿名测试身份和本地 SQLite，仅供可信网络内部演示。**请勿直接暴露到公网。** 公网联机仍需单独设计身份验证、加密连接、数据保护、反滥用、备份和运维。
+
+## 发布和历史版本
+
+在有完整历史的源码仓库中，保留本地 `source` 和 `main` 两个分支。首次设置可运行 `git config core.hooksPath .hooks`。在 `source` 改好版本、测试并提交后，钩子会在独立目录用已提交源码重建静态页，核对旧清单与网页字节，再把新网页、更新清单和历史入口写到本地 `main`。只有推送后，线上版本才会变化。
+
+发布前运行 `bash .hooks/post-commit check`。若上一次构建失败，修复后重新运行 `bash .hooks/post-commit`。核对两个分支后用 `git push --atomic origin source main` 一次推送。正式发布时，给源码提交创建相应的附注标签并一起推送。不要强制推送或移动已发布标签。
+
+`versions/` 保存已有更新清单对应的历次原版网页。同域可能共用本机存档，试旧版建议用隐私窗口。独立部署的自动更新入口继续读取根目录的 `game-update.json`。
 
 ## 微信工程
 
