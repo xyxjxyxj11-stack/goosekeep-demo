@@ -1,6 +1,7 @@
 import {App,frame} from './app'
 import {Landscape} from './ui/diorama'
-import {offline,remote,Sender,Storage} from './client'
+import {offline,Storage} from './client'
+import {classroom} from './lan'
 import {Ink,Pt,Sound} from './ui/paint'
 declare const PAGES_DEMO:boolean
 declare const GAME_ASSETS:{images:string[];sounds:Record<string,string>}
@@ -11,23 +12,6 @@ const status=document.getElementById('say')!
 const loading=document.getElementById('loading')!
 const prefix=PAGES_DEMO?'goosekeep.pages.':''
 const store:Storage={read:k=>localStorage.getItem(prefix+k)||'',write:(k,v)=>localStorage.setItem(prefix+k,v)}
-async function localNetworkClient(){
-  if(location.protocol!=='http:'&&location.protocol!=='https:')return offline(store)
-  try{
-    const check=await fetch('/health',{cache:'no-store'})
-    if(!check.ok||(await check.json()).ok!==true)return offline(store)
-  }catch{return offline(store)}
-  const post:Sender=async (url,body,token)=>{
-    const abort=new AbortController()
-    const timer=setTimeout(()=>abort.abort(),8000)
-    try{
-      const r=await fetch(url,{signal:abort.signal,method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(body)})
-      return await r.json()
-    }catch{throw Error('无法连接本地测试服，请检查服务与网络')}
-    finally{clearTimeout(timer)}
-  }
-  return remote(store,'/api',post)
-}
 function audio(){
   const tracks:Record<string,HTMLAudioElement>={}
   return (key:Sound)=>{
@@ -44,7 +28,8 @@ async function start(){
   const images=await Promise.all(GAME_ASSETS.images.map(load))
   const p=new Ink(ctx,images)
   p.landscape=new Landscape(document.createElement('canvas'))
-  const client=PAGES_DEMO?offline(store):await localNetworkClient()
+  const network=PAGES_DEMO?null:await classroom(store)
+  const client=network?.client||offline(store)
   const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)')
   const g=new App(p,{
     client,sound:audio(),get reduceMotion(){return !!motion?.matches},
@@ -55,6 +40,7 @@ async function start(){
       return store.read(key)
     }
   })
+  network?.bind(g)
   motion?.addEventListener?.('change',()=>g.live())
   function resize(){
     const a=document.getElementById('safe')!.getBoundingClientRect()

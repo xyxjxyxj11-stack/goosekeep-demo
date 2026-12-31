@@ -21,7 +21,7 @@ function team(g:App){
       q.card(pieces[m.reward].art,m.title+' · '+m.name,m.desc+'奖励「'+pieces[m.reward].name+'」。',
         ()=>{g.pickedTeam=mode;g.navigate('teamNew')},'创建 ›','honey',72,'创建'+m.title)
     }
-    q.para(local?'本机模式可创建三位不同城主，切换存档轮流完成任务。':'用队伍码邀请同一测试服的两位同学。进度自动保留，可以分几天完成。',navy,14,true)
+    q.para(local?'本机模式可创建三位不同城主，切换存档轮流完成任务。':'邀请同一教室的两位同学扫码入队，进度自动保留。',navy,14,true)
     if(local&&view.availableTeams.length){
       q.head('本机可加入的小队')
       for(const a of view.availableTeams){
@@ -41,7 +41,9 @@ function team(g:App){
     p.box(x,y,w,h,14,p.grad(y,h,'#326578','#1a4056'),'#d5a857',1.5)
     p.label('队伍码',x+15,y+18,13,'#ffe4a3','left')
     p.label(t.code.split('').join(' '),x+15,y+43,22,cream,'left',true,w-120)
-    p.btn(x+w-91,y+12,79,41,'刷新',()=>g.send({k:'sync'}),'teal')
+    const share=g.client.invite&&t.members.includes(null)
+    if(share)p.btn(x+w-104,y+12,92,41,'邀请同学',()=>g.client.invite!(t.code),'teal')
+    else p.btn(x+w-91,y+12,79,41,'刷新',()=>g.send({k:'sync'}),'teal')
   })
   q.head(info.name,t.done.filter(Boolean).length+' / 3 完成')
   if(t.mode==='relay')q.para(t.route?(t.route==='short'?'近路 · 第二棒要答进阶题，通关每人 95 金币。':'绕路 · 第二棒答普通题，通关每人 75 金币。'):'第一棒选路线，第二棒解决通行问题，第三棒搬运宝藏。',aqua,14,true)

@@ -89,6 +89,19 @@ export class App {
   t=Date.now()
   lastDraw=0
   lastSync=0
+  teamInvite=''
+  offerTeam(){
+    if(!this.teamInvite||!this.view||this.busy||!this.home||this.modal||this.drag||this.me.quiz)return
+    const code=this.teamInvite
+    this.teamInvite=''
+    this.navigate('team',false)
+    if(code==='squad'||code===this.view.team?.code)return
+    if(this.view.team){
+      this.say('你已有小队，保留原队伍',3500)
+      return
+    }
+    this.purpose='join';this.digits=code;this.navigate('pad')
+  }
   get me(){return this.view.me}
   get client(){return this.engine.client}
   get raid(){return this.me.raid}
@@ -185,7 +198,7 @@ export class App {
         if(!prior||prior.id!==v.me.id||prior.serial!==v.me.serial||prior.quiz?.q.id!==v.me.quiz?.q.id){
           this.resetUi();this.restore()
         }else if(!quiet)this.say('进度已同步')
-        this.query=''
+        if(!quiet)this.query=''
       }
       if(cmd.k==='start'){
         this.resetUi()
@@ -464,6 +477,7 @@ export class App {
   }
   update(t=Date.now()){
     if(!this.f)return false
+    if(this.teamInvite)this.offerTeam()
     this.t=t
     if(this.motion&&t-this.motion.start>=this.motion.duration){
       const old=this.motion.old;this.motion=null;this.checkRaid(old);this.dirty=true
@@ -476,7 +490,7 @@ export class App {
     }
     if(this.toast.until&&this.toast.until<=t){this.toast.until=0;this.dirty=true}
     if(this.view&&this.client.mode==='server'&&!this.busy&&!this.drag&&!this.motion&&
-      (this.page==='team'||!this.page&&this.home)&&t-this.lastSync>12000){
+      (this.page==='team'||!this.page&&this.home)&&t-this.lastSync>(this.client.live?90000:12000)){
       this.lastSync=t
       this.send({k:'sync'},undefined,true)
     }

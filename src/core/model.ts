@@ -60,6 +60,8 @@ export type Cmd=
   {k:'lookup';target:string}
 export type Context={now:number;seed:number}
 export interface Client{
+  live?:boolean
+  invite?:(code:string)=>void
   mode:'offline'|'server'
   send(cmd:Cmd):Promise<View>
   profiles?:()=>Person[]

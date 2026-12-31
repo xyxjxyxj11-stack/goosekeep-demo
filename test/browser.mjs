@@ -219,12 +219,32 @@ async function multiplayer(){
   await a.tap('更多');await a.tap('小队');await a.tap('创建三人分工')
   await a.tap('数学 · 莫比乌斯塔');await a.tap('创建队伍')
   const code=a.state().team.code
-  for(const u of [b,c]){
-    await u.tap('更多');await u.tap('小队');await u.tap('输入队伍码')
-    for(const d of code)await u.tap(d)
-    await u.tap('加入小队')
+  await a.tap('邀请同学')
+  const invite=a.page.getByLabel('小队邀请链接',{exact:true})
+  await a.page.locator('#goose-invite button:first-child').waitFor()
+  assert.equal(await invite.inputValue(),addr+'#team='+code)
+  await b.tap('更多');await b.tap('小队');await b.tap('输入队伍码')
+  for(const d of code)await b.tap(d)
+  await b.tap('加入小队')
+  assert.equal(b.state().team.code,code)
+  await c.page.goto(await invite.inputValue())
+  await c.wait('加入小队')
+  assert.equal(c.state().team,null)
+  const started=Date.now()
+  await c.tap('加入小队')
+  await a.page.locator('#goose-invite').waitFor({state:'detached'})
+  for(const u of [a,b,c]){
+    for(let i=0;i<75&&u.state().team?.members.filter(Boolean).length!==3;i++)await u.page.waitForTimeout(35)
+    assert.equal(u.state().team?.members.filter(Boolean).length,3)
     assert.equal(u.state().team.code,code)
   }
+  console.log('✓ 组队邀请、确认后加入、满员自动收起，三席同步',Date.now()-started,'ms')
+  let dropped=0
+  await c.page.route('**/api',async r=>{
+    if(dropped||r.request().postDataJSON().cmd.k!=='answer')return r.continue()
+    const accepted=await r.fetch()
+    assert(accepted.ok());dropped++;await r.abort('connectionreset')
+  })
   const bank=await build({entryPoints:['src/core/questions.ts'],format:'esm',bundle:true,write:false})
   const {entries}=await import('data:text/javascript;base64,'+Buffer.from(bank.outputFiles[0].contents).toString('base64'))
   const solve=q=>{
@@ -246,9 +266,14 @@ async function multiplayer(){
     await u.tap('选项 '+'ABCD'[solve(q)])
     await u.tap('提交答案');await u.tap('回到小队')
   }
+  assert.equal(dropped,1)
   for(const u of [a,b,c]){
+    for(let i=0;i<75&&u.state().team;i++)await u.page.waitForTimeout(35)
+    assert.equal(u.state().me.lastTeam?.code,code)
+    const gold=u.state().me.gold
     await u.reload();await u.wait('设置')
     const data=u.state()
+    assert.equal(data.me.gold,gold)
     assert.ok(data.me.unlocked.includes('M')&&data.me.unlocked.includes('D'))
     assert.equal(data.team,null)
     assert.equal(data.me.lastTeam.code,code)

@@ -1,6 +1,6 @@
-# 鹅堡学院 · 0.6.0
+# 鹅堡学院 · 0.7.0
 
-[历代试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/versions/) · [上一版 v0.5.0](https://xyxjxyxj11-stack.github.io/goosekeep-demo/versions/v0.5.0/)
+[历代试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/versions/) · [上一版 v0.6.0](https://xyxjxyxj11-stack.github.io/goosekeep-demo/versions/v0.6.0/)
 
 建造时，光圈标出将要放下建筑的地块。出征时，沿着高亮路线看下一个停靠点。机关触发和答题结算都有独立的视觉反馈。选中目标后先看步数、机关和下一个停靠点，点出发才移动。两条路一样长时也能看清途中的差别。
 
@@ -78,6 +78,8 @@
 双击 [dist/index.html](dist/index.html)。可在「设置 → 切换城主」建立最多八位本机城主。每个存档都是独立进度，用三位城主可轮流完成异步协作。单机数据保存在浏览器本地，移动文件或更换浏览器可能改变读取位置。不要清理正在使用的存储。
 
 ### 同一局域网内多人试玩
+
+也可从[联机教室](https://github.com/xyxjxyxj11-stack/northport-demo/tree/v3.6.0/classroom)直接打开小队。邀请时点「邀请同学」展示二维码，加入者扫码后确认。队员到齐自动收起邀请，交棒进度会自动同步。短暂断网后重试同一份答卷只结算一次。独立版的操作如下。
 
 1. 电脑和手机或平板接入同一个可信的私人网络。Windows 双击 [dist/lan.cmd](dist/lan.cmd)，保持窗口打开。需要带内置 SQLite 的 Node.js，已用 24 版运行。脚本会检查 Codex 自带的 Node.js 和系统环境。
 2. 电脑端的扫码页默认是 [本机邀请页](http://127.0.0.1:8787/join)。手机使用系统相机扫码或在浏览器输入页面显示的局域网地址。若 Windows 提示网络访问，按自己设备的安全规则处理。学校网络可能隔离不同设备，可换用个人热点。扫码进入浏览器测试版。

@@ -1,9 +1,31 @@
 "use strict";
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
 
 // server/main.ts
+var main_exports = {};
+__export(main_exports, {
+  school: () => school
+});
+module.exports = __toCommonJS(main_exports);
 var import_node_http = require("node:http");
 var import_node_child_process = require("node:child_process");
-var import_node_crypto = require("node:crypto");
+var import_node_crypto2 = require("node:crypto");
 var import_node_sqlite = require("node:sqlite");
 var import_node_os = require("node:os");
 var import_node_fs = require("node:fs");
@@ -6181,10 +6203,10 @@ function token(id, idx) {
 function generate(id, idx, seed) {
   const { base, imported, entries: entries2 } = library.get(id);
   const entry = entries2[idx], n = mix(seed) % 1e3;
-  const data2 = idx < base ? void 0 : imported[idx - base];
+  const data = idx < base ? void 0 : imported[idx - base];
   const str = typeof entry === "string" ? entry : entry(n);
-  const [text, ok, b, c, d, why] = data2 ? [data2.en, ...data2.options, data2.why] : str.split("|").map((x) => x.trim());
-  const translation = data2?.zh ?? zhBank[id + ":" + idx];
+  const [text, ok, b, c, d, why] = data ? [data.en, ...data.options, data.why] : str.split("|").map((x) => x.trim());
+  const translation = data?.zh ?? zhBank[id + ":" + idx];
   const zh = typeof translation === "function" ? translation(n) : translation;
   const options = [ok, b, c, d];
   for (let i = 3; i > 0; i--) {
@@ -6523,8 +6545,8 @@ function nextCode(used, seed) {
   while (used[String(n)]) n = n === 999999 ? 1e5 : n + 1;
   return String(n);
 }
-function register(db2, ctx) {
-  const id = nextCode(db2.players, ctx.seed);
+function register(db, ctx) {
+  const id = nextCode(db.players, ctx.seed);
   const p = {
     id,
     name: names[(Number(id) + 4) % names.length],
@@ -6562,7 +6584,7 @@ function register(db2, ctx) {
     quiz: null,
     notices: []
   };
-  db2.players[id] = p;
+  db.players[id] = p;
   return p;
 }
 function clock(p, now) {
@@ -6587,28 +6609,28 @@ function award(p, part) {
 function pairOK(p, other) {
   return other.id !== p.id && !p.blocked.includes(other.id) && !other.blocked.includes(p.id);
 }
-function teamOf(db2, p) {
-  const t = p.team && db2.teams[p.team];
+function teamOf(db, p) {
+  const t = p.team && db.teams[p.team];
   insist(t, "尚未加入小队");
   const i = t.members.findIndex((o) => o?.id === p.id);
   insist(i >= 0, "小队状态已更新");
   return { t, i };
 }
-function abandon(db2, t, i) {
+function abandon(db, t, i) {
   const owner = t.members[i];
   insist(owner && !t.done[i], "已完成的贡献会永久保留");
-  const mate = db2.players[owner.id];
+  const mate = db.players[owner.id];
   mate.team = null;
   if (mate.quiz?.purpose === "team") mate.quiz = null;
   t.members[i] = null;
-  if (t.members.every((m) => !m)) delete db2.teams[t.code];
+  if (t.members.every((m) => !m)) delete db.teams[t.code];
 }
-function createTeam(db2, p, mode, bonus, ctx) {
+function createTeam(db, p, mode, bonus, ctx) {
   insist(!p.team, "已有进行中的小队");
   insist(mode === "relay" || mode === "split", "未知副本");
   insist(bonus === "" || studyPieces.includes(bonus), "请选择学科图纸");
-  const code = nextCode(db2.teams, ctx.seed);
-  db2.teams[code] = {
+  const code = nextCode(db.teams, ctx.seed);
+  db.teams[code] = {
     code,
     mode,
     bonus,
@@ -6621,12 +6643,12 @@ function createTeam(db2, p, mode, bonus, ctx) {
   p.team = code;
   p.lastTeam = null;
 }
-function joinTeam(db2, p, code, ctx) {
+function joinTeam(db, p, code, ctx) {
   insist(!p.team, "已有进行中的小队");
   insist(typeof code === "string" && /^\d{6}$/.test(code), "请输入六位队伍码");
-  const t = db2.teams[code];
+  const t = db.teams[code];
   insist(t, "小队不存在或已经通关");
-  insist(t.members.every((m) => !m || pairOK(p, db2.players[m.id])), "无法加入该队");
+  insist(t.members.every((m) => !m || pairOK(p, db.players[m.id])), "无法加入该队");
   const seat = t.members.indexOf(null);
   insist(seat !== -1, "小队已满");
   t.members[seat] = identity(p);
@@ -6634,8 +6656,8 @@ function joinTeam(db2, p, code, ctx) {
   p.team = t.code;
   p.lastTeam = null;
 }
-function teamPass(db2, p, ctx) {
-  const { t, i } = teamOf(db2, p);
+function teamPass(db, p, ctx) {
+  const { t, i } = teamOf(db, p);
   insist(!t.done[i], "你的任务已经完成");
   t.done[i] = true;
   t.updated = ctx.now;
@@ -6644,12 +6666,12 @@ function teamPass(db2, p, ctx) {
     if (i === 1) t.boost += t.route === "long" ? 10 : 20;
   }
   if (!t.done.every(Boolean)) {
-    for (const m of t.members) if (m && m.id !== p.id) notify(db2.players[m.id], p.name + " 已完成「" + teamInfo[t.mode].jobs[i] + "」");
+    for (const m of t.members) if (m && m.id !== p.id) notify(db.players[m.id], p.name + " 已完成「" + teamInfo[t.mode].jobs[i] + "」");
     return "你的任务完成，贡献已保留";
   }
   const loot = [teamInfo[t.mode].reward, ...t.bonus ? [t.bonus] : []];
   for (const m of t.members) {
-    const mate = db2.players[m.id];
+    const mate = db.players[m.id];
     for (const part of loot) award(mate, part);
     mate.gold += 60 + t.boost;
     mate.xp += 50;
@@ -6657,10 +6679,10 @@ function teamPass(db2, p, ctx) {
     if (mate.team === t.code) mate.team = null;
     notify(mate, teamInfo[t.mode].title + "通关！已收到 " + loot.map((x) => pieces[x].name).join("、"));
   }
-  delete db2.teams[t.code];
+  delete db.teams[t.code];
   return "三人通关 · 每人 +" + (60 + t.boost) + " 金币";
 }
-function openQuestion(db2, p, cmd, ctx) {
+function openQuestion(db, p, cmd, ctx) {
   const purpose = cmd.purpose;
   insist(!p.quiz, "先完成当前题目");
   let pool = p.units, hard = false, selected;
@@ -6689,7 +6711,7 @@ function openQuestion(db2, p, cmd, ctx) {
     extra.piece = t;
   } else if (purpose === "team") {
     insist(!p.raid, "请先结束攻城");
-    const { t, i } = teamOf(db2, p);
+    const { t, i } = teamOf(db, p);
     insist(!t.done[i], "本棒已完成，等待同伴");
     if (t.mode === "relay") {
       insist(i === 0 || t.done[i - 1], "上一位还没有交棒");
@@ -6715,10 +6737,10 @@ function openQuestion(db2, p, cmd, ctx) {
   p.recent = p.recent.slice(0, 48);
   p.quiz = { purpose, q, ...extra };
 }
-function respond(db2, p, question, choice, ctx) {
-  const session2 = p.quiz;
-  insist(session2 && session2.q.id === question, "题目已更新，请刷新");
-  const { q, purpose } = session2;
+function respond(db, p, question, choice, ctx) {
+  const session = p.quiz;
+  insist(session && session.q.id === question, "题目已更新，请刷新");
+  const { q, purpose } = session;
   insist(Number.isInteger(choice) && choice >= 0 && choice <= 3, "请选择有效选项");
   const good = choice === q.key;
   p.quiz = null;
@@ -6736,18 +6758,18 @@ function respond(db2, p, question, choice, ctx) {
     p.gold += money;
     if (money) reward.push("+" + money + " 金币");
     if (purpose === "review") {
-      p.wrong = p.wrong.filter((w) => w.source !== session2.ref);
+      p.wrong = p.wrong.filter((w) => w.source !== session.ref);
       reward.push("移出错题本");
     } else if (purpose === "challenge") {
-      const t = session2.piece;
+      const t = session.piece;
       p.progress[t] = (p.progress[t] || 0) + 1;
       if (p.progress[t] >= 2) {
         award(p, t);
         reward.push("解锁" + pieces[t].name);
       } else reward.push("图纸进度 1/2");
     } else if (purpose === "team") {
-      insist(p.team === session2.room, "队伍已经变化");
-      reward.push(teamPass(db2, p, ctx));
+      insist(p.team === session.room, "队伍已经变化");
+      reward.push(teamPass(db, p, ctx));
     }
   } else {
     p.streak = 0;
@@ -6767,11 +6789,11 @@ function respond(db2, p, question, choice, ctx) {
   }
   return { good, key: q.key, chosen: choice, why: q.why, quiz: publicQuestion(q), reward: reward.join(" · ") };
 }
-function summary(p, db2, prank, now) {
+function summary(p, db, prank, now) {
   const r = p.raid;
   insist(r, "当前没有待结算的冒险");
   insist(Number.isInteger(prank) && prank >= 0 && prank < pranks.length, "整蛊不存在");
-  const opponent = db2.players[r.target];
+  const opponent = db.players[r.target];
   const npc = forts.find((f) => f.id === r.target);
   insist(npc || opponent, "未找到目标");
   const allowed = opponent && opponent.open && p.open && pairOK(p, opponent);
@@ -6848,12 +6870,12 @@ function summary(p, db2, prank, now) {
   return report;
 }
 var replaceAfter = 7 * 864e5;
-function peer(db2, id) {
-  const p = typeof id === "string" && /^\d{6}$/.test(id) && db2.players[id];
+function peer(db, id) {
+  const p = typeof id === "string" && /^\d{6}$/.test(id) && db.players[id];
   insist(p, "未找到这位城主");
   return p;
 }
-function snapshot(db2, p, find) {
+function snapshot(db, p, find) {
   const { recent, quiz, reports, wrong, raid, ...visible } = p;
   const me = {
     ...visible,
@@ -6865,12 +6887,12 @@ function snapshot(db2, p, find) {
       return { unit: q.unit, stem: q.stem, count: w.count };
     })
   };
-  const roster = p.open ? Object.values(db2.players).filter((o) => o.open && pairOK(p, o) && (!find || o.id === find)).map((o) => ({ ...identity(o), level: level(o.xp), version: o.version, available: !p.daily.targets.includes(o.id), stars: p.best[o.id] || 0 })).sort((a, b) => Number(b.available) - Number(a.available) || Math.abs(a.level - level(p.xp)) - Math.abs(b.level - level(p.xp))).slice(0, 24) : [];
+  const roster = p.open ? Object.values(db.players).filter((o) => o.open && pairOK(p, o) && (!find || o.id === find)).map((o) => ({ ...identity(o), level: level(o.xp), version: o.version, available: !p.daily.targets.includes(o.id), stars: p.best[o.id] || 0 })).sort((a, b) => Number(b.available) - Number(a.available) || Math.abs(a.level - level(p.xp)) - Math.abs(b.level - level(p.xp))).slice(0, 24) : [];
   if (find) insist(roster.length, "对方未开放攻防或编号有误");
-  return { me, roster, team: p.team ? db2.teams[p.team] : null, availableTeams: [] };
+  return { me, roster, team: p.team ? db.teams[p.team] : null, availableTeams: [] };
 }
-function execute(db2, id, cmd, ctx) {
-  const p = peer(db2, id);
+function execute(db, id, cmd, ctx) {
+  const p = peer(db, id);
   const now = ctx.now;
   insist(cmd && typeof cmd.k === "string", "缺少有效指令");
   clock(p, now);
@@ -6893,7 +6915,7 @@ function execute(db2, id, cmd, ctx) {
       p.icon = cmd.icon;
       p.name = names[cmd.nick];
       if (p.team) {
-        const { t, i } = teamOf(db2, p);
+        const { t, i } = teamOf(db, p);
         t.members[i] = identity(p);
       }
       break;
@@ -6910,7 +6932,7 @@ function execute(db2, id, cmd, ctx) {
       p.prank = null;
       break;
     case "block": {
-      const o = peer(db2, cmd.target);
+      const o = peer(db, cmd.target);
       insist(o.id !== p.id && typeof cmd.yes === "boolean", "请选择其他城主");
       p.blocked = p.blocked.filter((b) => b !== o.id);
       if (cmd.yes) {
@@ -6921,13 +6943,13 @@ function execute(db2, id, cmd, ctx) {
       break;
     }
     case "report": {
-      const o = peer(db2, cmd.target);
+      const o = peer(db, cmd.target);
       insist(o.id !== p.id && ruleLabels.includes(cmd.reason), "请选择反馈原因");
       const report = p.reports.find((a) => a.id === cmd.reportId && a.target.id === o.id);
       insist(report, "请从该玩家的战报提交反馈");
-      if (!db2.flags.some((f) => f.by === p.id && f.report?.id === report.id)) {
-        db2.flags.unshift({ owner: o.id, by: p.id, report, reason: cmd.reason, time: now });
-        db2.flags.length = Math.min(150, db2.flags.length);
+      if (!db.flags.some((f) => f.by === p.id && f.report?.id === report.id)) {
+        db.flags.unshift({ owner: o.id, by: p.id, report, reason: cmd.reason, time: now });
+        db.flags.length = Math.min(150, db.flags.length);
       }
       if (!p.blocked.includes(o.id)) p.blocked.push(o.id);
       if (p.prank?.from === o.id) p.prank = null;
@@ -6949,7 +6971,7 @@ function execute(db2, id, cmd, ctx) {
     case "start": {
       insist(!p.raid, "先完成当前冒险");
       const npc = forts.find((f) => f.id === cmd.target);
-      const dest = npc || peer(db2, cmd.target);
+      const dest = npc || peer(db, cmd.target);
       if ("open" in dest) {
         insist(p.open && dest.open && pairOK(p, dest), "双方需要先开放攻防且未互相屏蔽");
       }
@@ -6966,10 +6988,10 @@ function execute(db2, id, cmd, ctx) {
       passTrap(p.raid, false);
       break;
     case "ask":
-      openQuestion(db2, p, cmd, ctx);
+      openQuestion(db, p, cmd, ctx);
       break;
     case "answer":
-      info.verdict = respond(db2, p, cmd.question, cmd.choice, ctx);
+      info.verdict = respond(db, p, cmd.question, cmd.choice, ctx);
       break;
     case "skip": {
       const q = p.quiz;
@@ -6982,7 +7004,7 @@ function execute(db2, id, cmd, ctx) {
       break;
     }
     case "finish":
-      info.result = summary(p, db2, cmd.prank, now);
+      info.result = summary(p, db, cmd.prank, now);
       break;
     case "drill": {
       insist(!p.raid, "请先结束攻城");
@@ -7027,26 +7049,26 @@ function execute(db2, id, cmd, ctx) {
       find = cmd.target;
       break;
     case "createTeam":
-      createTeam(db2, p, cmd.mode, cmd.bonus, ctx);
+      createTeam(db, p, cmd.mode, cmd.bonus, ctx);
       break;
     case "joinTeam":
-      joinTeam(db2, p, cmd.code, ctx);
+      joinTeam(db, p, cmd.code, ctx);
       break;
     case "leaveTeam": {
-      const { t, i } = teamOf(db2, p);
+      const { t, i } = teamOf(db, p);
       if (t.done[i]) {
         p.team = null;
-      } else abandon(db2, t, i);
+      } else abandon(db, t, i);
       t.updated = now;
       break;
     }
     case "replace": {
-      const { t } = teamOf(db2, p);
+      const { t } = teamOf(db, p);
       const owner = t.members[cmd.seat];
       insist(Number.isInteger(cmd.seat) && owner && owner.id !== p.id && !t.done[cmd.seat], "只能替换未完成任务的队友");
-      const mate = db2.players[owner.id];
+      const mate = db.players[owner.id];
       insist(now - mate.lastSeen >= replaceAfter, "队友可主动让位，离线 7 天后也可替补");
-      abandon(db2, t, cmd.seat);
+      abandon(db, t, cmd.seat);
       t.updated = now;
       notify(mate, "你离开了过久，队伍已腾出位置");
       break;
@@ -7061,7 +7083,7 @@ function execute(db2, id, cmd, ctx) {
     p.serial++;
     p.savedAt = now;
   }
-  return { ...snapshot(db2, p, find), ...info };
+  return { ...snapshot(db, p, find), ...info };
 }
 
 // node_modules/qrcode-generator/dist/qrcode.mjs
@@ -7174,8 +7196,8 @@ var qrcode = function(typeNumber, errorCorrectionLevel) {
     }
   };
   const setupTypeInfo = function(test, maskPattern) {
-    const data2 = _errorCorrectionLevel << 3 | maskPattern;
-    const bits = QRUtil.getBCHTypeInfo(data2);
+    const data = _errorCorrectionLevel << 3 | maskPattern;
+    const bits = QRUtil.getBCHTypeInfo(data);
     for (let i = 0; i < 15; i += 1) {
       const mod = !test && (bits >> i & 1) == 1;
       if (i < 6) {
@@ -7198,7 +7220,7 @@ var qrcode = function(typeNumber, errorCorrectionLevel) {
     }
     _modules[_moduleCount - 8][8] = !test;
   };
-  const mapData = function(data2, maskPattern) {
+  const mapData = function(data, maskPattern) {
     let inc = -1;
     let row = _moduleCount - 1;
     let bitIndex = 7;
@@ -7210,8 +7232,8 @@ var qrcode = function(typeNumber, errorCorrectionLevel) {
         for (let c = 0; c < 2; c += 1) {
           if (_modules[row][col - c] == null) {
             let dark = false;
-            if (byteIndex < data2.length) {
-              dark = (data2[byteIndex] >>> bitIndex & 1) == 1;
+            if (byteIndex < data.length) {
+              dark = (data[byteIndex] >>> bitIndex & 1) == 1;
             }
             const mask2 = maskFunc(row, col - c);
             if (mask2) {
@@ -7263,12 +7285,12 @@ var qrcode = function(typeNumber, errorCorrectionLevel) {
     for (let i = 0; i < rsBlocks.length; i += 1) {
       totalCodeCount += rsBlocks[i].totalCount;
     }
-    const data2 = new Array(totalCodeCount);
+    const data = new Array(totalCodeCount);
     let index = 0;
     for (let i = 0; i < maxDcCount; i += 1) {
       for (let r = 0; r < rsBlocks.length; r += 1) {
         if (i < dcdata[r].length) {
-          data2[index] = dcdata[r][i];
+          data[index] = dcdata[r][i];
           index += 1;
         }
       }
@@ -7276,21 +7298,21 @@ var qrcode = function(typeNumber, errorCorrectionLevel) {
     for (let i = 0; i < maxEcCount; i += 1) {
       for (let r = 0; r < rsBlocks.length; r += 1) {
         if (i < ecdata[r].length) {
-          data2[index] = ecdata[r][i];
+          data[index] = ecdata[r][i];
           index += 1;
         }
       }
     }
-    return data2;
+    return data;
   };
   const createData = function(typeNumber2, errorCorrectionLevel2, dataList) {
     const rsBlocks = QRRSBlock.getRSBlocks(typeNumber2, errorCorrectionLevel2);
     const buffer = qrBitBuffer();
     for (let i = 0; i < dataList.length; i += 1) {
-      const data2 = dataList[i];
-      buffer.put(data2.getMode(), 4);
-      buffer.put(data2.getLength(), QRUtil.getLengthInBits(data2.getMode(), typeNumber2));
-      data2.write(buffer);
+      const data = dataList[i];
+      buffer.put(data.getMode(), 4);
+      buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber2));
+      data.write(buffer);
     }
     let totalDataCount = 0;
     for (let i = 0; i < rsBlocks.length; i += 1) {
@@ -7317,21 +7339,21 @@ var qrcode = function(typeNumber, errorCorrectionLevel) {
     }
     return createBytes(buffer, rsBlocks);
   };
-  _this.addData = function(data2, mode) {
+  _this.addData = function(data, mode) {
     mode = mode || "Byte";
     let newData = null;
     switch (mode) {
       case "Numeric":
-        newData = qrNumber(data2);
+        newData = qrNumber(data);
         break;
       case "Alphanumeric":
-        newData = qrAlphaNum(data2);
+        newData = qrAlphaNum(data);
         break;
       case "Byte":
-        newData = qr8BitByte(data2);
+        newData = qr8BitByte(data);
         break;
       case "Kanji":
-        newData = qrKanji(data2);
+        newData = qrKanji(data);
         break;
       default:
         throw "mode:" + mode;
@@ -7355,10 +7377,10 @@ var qrcode = function(typeNumber, errorCorrectionLevel) {
         const rsBlocks = QRRSBlock.getRSBlocks(typeNumber2, _errorCorrectionLevel);
         const buffer = qrBitBuffer();
         for (let i = 0; i < _dataList.length; i++) {
-          const data2 = _dataList[i];
-          buffer.put(data2.getMode(), 4);
-          buffer.put(data2.getLength(), QRUtil.getLengthInBits(data2.getMode(), typeNumber2));
-          data2.write(buffer);
+          const data = _dataList[i];
+          buffer.put(data.getMode(), 4);
+          buffer.put(data.getLength(), QRUtil.getLengthInBits(data.getMode(), typeNumber2));
+          data.write(buffer);
         }
         let totalDataCount = 0;
         for (let i = 0; i < rsBlocks.length; i++) {
@@ -7720,27 +7742,27 @@ var QRUtil = (function() {
   const G18 = 1 << 12 | 1 << 11 | 1 << 10 | 1 << 9 | 1 << 8 | 1 << 5 | 1 << 2 | 1 << 0;
   const G15_MASK = 1 << 14 | 1 << 12 | 1 << 10 | 1 << 4 | 1 << 1;
   const _this = {};
-  const getBCHDigit = function(data2) {
+  const getBCHDigit = function(data) {
     let digit = 0;
-    while (data2 != 0) {
+    while (data != 0) {
       digit += 1;
-      data2 >>>= 1;
+      data >>>= 1;
     }
     return digit;
   };
-  _this.getBCHTypeInfo = function(data2) {
-    let d = data2 << 10;
+  _this.getBCHTypeInfo = function(data) {
+    let d = data << 10;
     while (getBCHDigit(d) - getBCHDigit(G15) >= 0) {
       d ^= G15 << getBCHDigit(d) - getBCHDigit(G15);
     }
-    return (data2 << 10 | d) ^ G15_MASK;
+    return (data << 10 | d) ^ G15_MASK;
   };
-  _this.getBCHTypeNumber = function(data2) {
-    let d = data2 << 12;
+  _this.getBCHTypeNumber = function(data) {
+    let d = data << 12;
     while (getBCHDigit(d) - getBCHDigit(G18) >= 0) {
       d ^= G18 << getBCHDigit(d) - getBCHDigit(G18);
     }
-    return data2 << 12 | d;
+    return data << 12 | d;
   };
   _this.getPatternPosition = function(typeNumber) {
     return PATTERN_POSITION_TABLE[typeNumber - 1];
@@ -8258,9 +8280,9 @@ var qrBitBuffer = function() {
   };
   return _this;
 };
-var qrNumber = function(data2) {
+var qrNumber = function(data) {
   const _mode = QRMode.MODE_NUMBER;
-  const _data = data2;
+  const _data = data;
   const _this = {};
   _this.getMode = function() {
     return _mode;
@@ -8269,17 +8291,17 @@ var qrNumber = function(data2) {
     return _data.length;
   };
   _this.write = function(buffer) {
-    const data3 = _data;
+    const data2 = _data;
     let i = 0;
-    while (i + 2 < data3.length) {
-      buffer.put(strToNum(data3.substring(i, i + 3)), 10);
+    while (i + 2 < data2.length) {
+      buffer.put(strToNum(data2.substring(i, i + 3)), 10);
       i += 3;
     }
-    if (i < data3.length) {
-      if (data3.length - i == 1) {
-        buffer.put(strToNum(data3.substring(i, i + 1)), 4);
-      } else if (data3.length - i == 2) {
-        buffer.put(strToNum(data3.substring(i, i + 2)), 7);
+    if (i < data2.length) {
+      if (data2.length - i == 1) {
+        buffer.put(strToNum(data2.substring(i, i + 1)), 4);
+      } else if (data2.length - i == 2) {
+        buffer.put(strToNum(data2.substring(i, i + 2)), 7);
       }
     }
   };
@@ -8298,9 +8320,9 @@ var qrNumber = function(data2) {
   };
   return _this;
 };
-var qrAlphaNum = function(data2) {
+var qrAlphaNum = function(data) {
   const _mode = QRMode.MODE_ALPHA_NUM;
-  const _data = data2;
+  const _data = data;
   const _this = {};
   _this.getMode = function() {
     return _mode;
@@ -8354,10 +8376,10 @@ var qrAlphaNum = function(data2) {
   };
   return _this;
 };
-var qr8BitByte = function(data2) {
+var qr8BitByte = function(data) {
   const _mode = QRMode.MODE_8BIT_BYTE;
-  const _data = data2;
-  const _bytes = qrcode.stringToBytes(data2);
+  const _data = data;
+  const _bytes = qrcode.stringToBytes(data);
   const _this = {};
   _this.getMode = function() {
     return _mode;
@@ -8372,9 +8394,9 @@ var qr8BitByte = function(data2) {
   };
   return _this;
 };
-var qrKanji = function(data2) {
+var qrKanji = function(data) {
   const _mode = QRMode.MODE_KANJI;
-  const _data = data2;
+  const _data = data;
   const stringToBytes2 = qrcode.stringToBytes;
   !(function(c, code) {
     const test = stringToBytes2(c);
@@ -8382,7 +8404,7 @@ var qrKanji = function(data2) {
       throw "sjis not supported.";
     }
   })("友", 38726);
-  const _bytes = stringToBytes2(data2);
+  const _bytes = stringToBytes2(data);
   const _this = {};
   _this.getMode = function() {
     return _mode;
@@ -8391,10 +8413,10 @@ var qrKanji = function(data2) {
     return ~~(_bytes.length / 2);
   };
   _this.write = function(buffer) {
-    const data3 = _bytes;
+    const data2 = _bytes;
     let i = 0;
-    while (i + 1 < data3.length) {
-      let c = (255 & data3[i]) << 8 | 255 & data3[i + 1];
+    while (i + 1 < data2.length) {
+      let c = (255 & data2[i]) << 8 | 255 & data2[i + 1];
       if (33088 <= c && c <= 40956) {
         c -= 33088;
       } else if (57408 <= c && c <= 60351) {
@@ -8406,7 +8428,7 @@ var qrKanji = function(data2) {
       buffer.put(c, 13);
       i += 2;
     }
-    if (i < data3.length) {
+    if (i < data2.length) {
       throw "illegal char at " + (i + 1);
     }
   };
@@ -8596,18 +8618,18 @@ var gifImage = function(width, height) {
     let _bitLength = 0;
     let _bitBuffer = 0;
     const _this2 = {};
-    _this2.write = function(data2, length) {
-      if (data2 >>> length != 0) {
+    _this2.write = function(data, length) {
+      if (data >>> length != 0) {
         throw "length over";
       }
       while (_bitLength + length >= 8) {
-        _out.writeByte(255 & (data2 << _bitLength | _bitBuffer));
+        _out.writeByte(255 & (data << _bitLength | _bitBuffer));
         length -= 8 - _bitLength;
-        data2 >>>= 8 - _bitLength;
+        data >>>= 8 - _bitLength;
         _bitBuffer = 0;
         _bitLength = 0;
       }
-      _bitBuffer = data2 << _bitLength | _bitBuffer;
+      _bitBuffer = data << _bitLength | _bitBuffer;
       _bitLength = _bitLength + length;
     };
     _this2.flush = function() {
@@ -8699,137 +8721,307 @@ var qrcode_default = qrcode;
 var stringToBytes = qrcode.stringToBytes;
 
 // server/lobby.ts
-function lobby(addresses2, port2, lan2) {
-  const links = addresses2.map((addr) => {
+function lobby(addresses, port, lan) {
+  const links = addresses.map((addr) => {
     const url = "http://" + addr + "/";
     const qr = qrcode_default(0, "M");
     qr.addData(url);
     qr.make();
     return "<article>" + qr.createSvgTag({ cellSize: 7, margin: 28, scalable: true }) + "<strong>" + url + "</strong></article>";
   }).join("");
-  return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>鹅堡学院 · 同网试玩</title><style>body{margin:0;padding:5vh 24px;background:linear-gradient(150deg,#123957,#1e827a);min-height:100vh;box-sizing:border-box;color:#fff9dc;text-align:center;line-height:1.7;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}main{margin:auto;max-width:840px}h1{font-weight:900;font-size:clamp(27px,5vw,40px);margin:6px}b{color:#ffd372}section{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:20px;margin:24px auto}article{display:grid;gap:10px;max-width:260px;padding:12px 12px 16px;border:3px solid #ffd886;border-radius:22px;background:#fff9ec;color:#123957;box-shadow:0 6px 0 #a26a37;word-break:break-all}svg{width:100%;border-radius:12px}a{display:inline-block;margin-top:20px;padding:12px 36px;border-radius:16px;background:#ffce54;border:2px solid #ffe294;color:#5d2c18;text-decoration:none;font-weight:800;box-shadow:0 4px 0 #bb6329}p{margin:14px auto;max-width:640px}small{color:#c9edeb}</style><main><b>鹅堡学院</b><h1>邀请同学一起试玩</h1>' + (links ? "<p>让手机或平板和这台电脑连上同一个可信 Wi-Fi，用系统相机扫码，或在浏览器输入下方地址。设备较多时，请选择与手机处于同一网段的地址。</p><section>" + links + "</section><p>每位同学在自己的设备上进入「小队」，用六位队伍码合作。想要互相攻城，请双方在「出征 → 玩家攻城」中开启攻防。</p>" : "<p>" + (lan2 ? "没有找到可用的局域网地址。连好 Wi-Fi 后，请重新打开 lan.cmd。" : "当前服务仅限这台电脑使用。若要让手机和平板加入，请先关闭当前服务，再启动 lan.cmd。") + "</p>") + '<a href="http://127.0.0.1:' + port2 + '/">在这台电脑上开始游戏</a><p><small>本地开发测试使用 HTTP。仅在可信的私人网络中试玩。关闭服务窗口即停止连接，存档会保留在电脑上。</small></p></main></html>';
+  return '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>鹅堡学院 · 同网试玩</title><style>body{margin:0;padding:5vh 24px;background:linear-gradient(150deg,#123957,#1e827a);min-height:100vh;box-sizing:border-box;color:#fff9dc;text-align:center;line-height:1.7;font:16px/1.7 system-ui,"Microsoft YaHei",sans-serif}main{margin:auto;max-width:840px}h1{font-weight:900;font-size:clamp(27px,5vw,40px);margin:6px}b{color:#ffd372}section{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:20px;margin:24px auto}article{display:grid;gap:10px;max-width:260px;padding:12px 12px 16px;border:3px solid #ffd886;border-radius:22px;background:#fff9ec;color:#123957;box-shadow:0 6px 0 #a26a37;word-break:break-all}svg{width:100%;border-radius:12px}a{display:inline-block;margin-top:20px;padding:12px 36px;border-radius:16px;background:#ffce54;border:2px solid #ffe294;color:#5d2c18;text-decoration:none;font-weight:800;box-shadow:0 4px 0 #bb6329}p{margin:14px auto;max-width:640px}small{color:#c9edeb}</style><main><b>鹅堡学院</b><h1>邀请同学一起试玩</h1>' + (links ? "<p>让手机或平板和这台电脑连上同一个可信 Wi-Fi，用系统相机扫码，或在浏览器输入下方地址。设备较多时，请选择与手机处于同一网段的地址。</p><section>" + links + "</section><p>每位同学在自己的设备上进入「小队」，用六位队伍码合作。想要互相攻城，请双方在「出征 → 玩家攻城」中开启攻防。</p>" : "<p>" + (lan ? "没有找到可用的局域网地址。连好 Wi-Fi 后，请重新打开 lan.cmd。" : "当前服务仅限这台电脑使用。若要让手机和平板加入，请先关闭当前服务，再启动 lan.cmd。") + "</p>") + '<a href="http://127.0.0.1:' + port + '/">在这台电脑上开始游戏</a><p><small>本地开发测试使用 HTTP。仅在可信的私人网络中试玩。关闭服务窗口即停止连接，存档会保留在电脑上。</small></p></main></html>';
+}
+
+// server/live.ts
+var import_node_crypto = require("node:crypto");
+function updates() {
+  const boot = (0, import_node_crypto.randomBytes)(8).toString("hex");
+  const cursors = /* @__PURE__ */ new Map();
+  const peers = /* @__PURE__ */ new Map();
+  const seen = /* @__PURE__ */ new Map();
+  const cursor = (id) => boot + "." + (cursors.get(id) || 0);
+  const active = (id) => seen.set(id, Date.now());
+  function wait(id, since, res) {
+    active(id);
+    const group = peers.get(id) || /* @__PURE__ */ new Set();
+    if (group.size >= 5) {
+      res.writeHead(429);
+      res.end();
+      return;
+    }
+    function finish(stop = false) {
+      if (!group.delete(finish)) return;
+      if (!group.size) peers.delete(id);
+      clearTimeout(timer);
+      if (stop || res.destroyed || res.writableEnded) return;
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(JSON.stringify({ changed: since !== cursor(id) }));
+    }
+    peers.set(id, group);
+    group.add(finish);
+    const timer = setTimeout(finish, 16e3);
+    res.once("close", () => finish(true));
+    if (since !== cursor(id)) finish();
+  }
+  function changed(ids) {
+    for (const id of ids) {
+      cursors.set(id, (cursors.get(id) || 0) + 1);
+      for (const end of peers.get(id) || []) end();
+    }
+  }
+  let rosters = {};
+  function remember(teams) {
+    rosters = teams;
+  }
+  function classrooms() {
+    return Object.values(rosters).map((t) => {
+      const members = t.members.flatMap((m) => m ? [m.id] : []);
+      return {
+        code: t.code,
+        count: members.length,
+        online: members.filter((id) => Date.now() - (seen.get(id) || 0) < 45e3).length,
+        size: 3,
+        playing: members.length === 3,
+        ready: t.done.filter(Boolean).length,
+        mode: t.mode
+      };
+    });
+  }
+  function close() {
+    for (const group of peers.values()) for (const end of group) end();
+  }
+  const occupied = () => Array.from(seen.values()).some((t) => Date.now() - t < 45e3);
+  return { changed, wait, cursor, active, remember, classrooms, close, occupied };
 }
 
 // server/main.ts
-var flags = process.argv.slice(2);
-var lan = flags.includes("--lan");
-var root = __dirname;
-var data = (0, import_node_path.resolve)(process.env.GOOSE_DATA || (0, import_node_path.join)(root, "..", ".local"));
-(0, import_node_fs.mkdirSync)(data, { recursive: true });
-var db = new import_node_sqlite.DatabaseSync((0, import_node_path.join)(data, "goosekeep.sqlite"));
-db.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS realm (slot INTEGER PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, player TEXT NOT NULL);");
-var load = db.prepare("SELECT payload FROM realm WHERE slot=1");
-var save = db.prepare("INSERT OR REPLACE INTO realm VALUES (1,?)");
-var session = db.prepare("SELECT player FROM sessions WHERE hash=?");
-var add = db.prepare("INSERT INTO sessions VALUES (?,?)");
-var hash = (s) => (0, import_node_crypto.createHash)("sha256").update(s).digest("hex");
-var web = (0, import_node_fs.readFileSync)((0, import_node_path.join)(root, "index.html"));
-var port = Number(process.env.PORT || 8787);
-if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error("PORT 无效");
-var hosts = /* @__PURE__ */ new Set(["127.0.0.1", "localhost"]);
-var addresses = [];
-if (lan) {
-  for (const list of Object.values((0, import_node_os.networkInterfaces)())) for (const it of list || [])
-    if (it.family === "IPv4" && !it.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(it.address)) hosts.add(it.address);
-}
-function reply(r, status, value) {
-  r.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
-  r.end(JSON.stringify(value));
-}
-function transact(cmd, serial, auth) {
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const data2 = load.get();
-    const realm = data2 ? JSON.parse(data2.payload) : emptyRealm();
-    const ctx = { now: Date.now(), seed: (0, import_node_crypto.randomInt)(4294967296) };
-    let id, token2;
-    if (auth) {
-      const key = auth.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
-      const entry = key && session.get(hash(key));
-      if (!entry) throw Error("当前测试身份不在此服务中，请连接原来的测试服");
-      id = entry.player;
-    } else {
-      if (cmd?.k !== "sync") throw Error("请先进入学院");
-      if (Object.keys(realm.players).length >= 256) throw Error("测试服已满");
-      id = register(realm, ctx).id;
-      token2 = (0, import_node_crypto.randomBytes)(32).toString("hex");
-      add.run(hash(token2), id);
+var import_node_zlib = require("node:zlib");
+function school(mount = "", folder = "") {
+  const live = updates();
+  const flags = process.argv.slice(2);
+  const lan = !mount && flags.includes("--lan");
+  const root = __dirname;
+  const data = (0, import_node_path.resolve)(folder || process.env.GOOSE_DATA || (0, import_node_path.join)(root, "..", ".local"));
+  (0, import_node_fs.mkdirSync)(data, { recursive: true });
+  const db = new import_node_sqlite.DatabaseSync((0, import_node_path.join)(data, "goosekeep.sqlite"));
+  db.exec(
+    "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000; CREATE TABLE IF NOT EXISTS realm (slot INTEGER PRIMARY KEY, payload TEXT NOT NULL); CREATE TABLE IF NOT EXISTS sessions (hash TEXT PRIMARY KEY, player TEXT NOT NULL);"
+  );
+  const load = db.prepare("SELECT payload FROM realm WHERE slot=1");
+  const save = db.prepare("INSERT OR REPLACE INTO realm VALUES (1,?)");
+  const session = db.prepare("SELECT player FROM sessions WHERE hash=?");
+  const add = db.prepare("INSERT INTO sessions VALUES (?,?)");
+  const hash = (s) => (0, import_node_crypto2.createHash)("sha256").update(s).digest("hex");
+  const saved = load.get();
+  if (saved) live.remember(JSON.parse(saved.payload).teams);
+  const web = Buffer.from(
+    (0, import_node_fs.readFileSync)((0, import_node_path.join)(root, "index.html"), "utf8").replace(
+      "<head>",
+      '<head><meta name="goose-lan" content="1">'
+    )
+  );
+  const zipped = (0, import_node_zlib.gzipSync)(web, { level: 5 });
+  const tag = 'W/"' + hash(web.toString()).slice(0, 24) + '"';
+  const recent = /* @__PURE__ */ new Map();
+  const cleanup = setInterval(() => {
+    for (const [k, r] of recent) if (Date.now() > r.until) recent.delete(k);
+  }, 15e3);
+  cleanup.unref();
+  function identify(auth) {
+    const key = auth?.match(/^Bearer ([a-f0-9]{64})$/)?.[1];
+    const entry = key && session.get(hash(key));
+    if (!entry) throw Error("此身份属于其他教室，请用原来上课的网址进入");
+    return entry.player;
+  }
+  const port = mount ? Number(new URL(mount).port || 80) : Number(process.env.PORT || 8787);
+  if (!Number.isInteger(port) || port < 0 || port > 65535) throw Error("PORT 无效");
+  const hosts = /* @__PURE__ */ new Set(["127.0.0.1", "localhost"]);
+  const addresses = [];
+  if (lan) {
+    for (const list of Object.values((0, import_node_os.networkInterfaces)()))
+      for (const it of list || [])
+        if (it.family === "IPv4" && !it.internal && /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(it.address))
+          hosts.add(it.address);
+  }
+  function reply(r, status, value) {
+    r.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
+    r.end(JSON.stringify(value));
+  }
+  function transact(cmd, serial, auth) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const data2 = load.get();
+      const realm = data2 ? JSON.parse(data2.payload) : emptyRealm();
+      const ctx = { now: Date.now(), seed: (0, import_node_crypto2.randomInt)(4294967296) };
+      let id, token2;
+      if (auth) id = identify(auth);
+      else {
+        if (cmd?.k !== "sync") throw Error("请先进入学院");
+        if (Object.keys(realm.players).length >= 256) throw Error("测试服已满");
+        id = register(realm, ctx).id;
+        token2 = (0, import_node_crypto2.randomBytes)(32).toString("hex");
+        add.run(hash(token2), id);
+      }
+      if (cmd?.k !== "sync" && serial !== realm.players[id].serial) throw Error("其他窗口更新了存档，请刷新");
+      const me = realm.players[id];
+      const before = me.team ? realm.teams[me.team] : null;
+      const snapshot2 = before ? JSON.stringify(before) : "";
+      const affected = /* @__PURE__ */ new Set();
+      const previous = before?.members.map((m) => m?.id) || [];
+      const view = execute(realm, id, cmd, ctx);
+      const after = me.team ? realm.teams[me.team] : null;
+      if ((after ? JSON.stringify(after) : "") !== snapshot2) {
+        for (const mate of previous) if (mate) affected.add(mate);
+        for (const mate of after?.members || []) if (mate) affected.add(mate.id);
+      }
+      if (view.result?.direction === "out") affected.add(view.result.target.id);
+      if (cmd.k !== "sync" && cmd.k !== "lookup" && cmd.k !== "replay") affected.add(id);
+      save.run(JSON.stringify(realm));
+      db.exec("COMMIT");
+      live.active(id);
+      live.remember(realm.teams);
+      live.changed(affected);
+      return { token: token2, view, cursor: live.cursor(id) };
+    } catch (err) {
+      db.exec("ROLLBACK");
+      throw err;
     }
-    if (cmd?.k !== "sync" && serial !== realm.players[id].serial) throw Error("其他窗口更新了存档，请刷新");
-    const view = execute(realm, id, cmd, ctx);
-    save.run(JSON.stringify(realm));
-    db.exec("COMMIT");
-    return { token: token2, view };
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
   }
-}
-async function handle(req, res) {
-  res.setHeader("Cache-Control", "no-store");
-  res.setHeader("X-Content-Type-Options", "nosniff");
-  res.setHeader("Referrer-Policy", "no-referrer");
-  res.setHeader("Content-Security-Policy", "default-src 'none'; img-src 'self' data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src data:; frame-ancestors 'none'; base-uri 'none'");
-  const host = req.headers.host || "";
-  if (!hosts.has(host.split(":")[0]) || req.headers.origin && req.headers.origin !== "http://" + host) return reply(res, 403, { error: "限本机或指定局域网地址使用" });
-  const url = req.url?.split("?")[0];
-  if (req.method === "GET" && url === "/join" && req.socket.remoteAddress === "127.0.0.1") {
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(lobby(addresses, req.socket.localPort, lan));
-    return;
+  async function handle(req, res) {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'none'; img-src 'self' data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; media-src data:; frame-ancestors 'none'; base-uri 'none'"
+    );
+    const host = req.headers.host || "";
+    const valid = mount ? host === new URL(mount).host : hosts.has(host.split(":")[0]) && host.split(":")[1] === String(req.socket.localPort);
+    if (!valid || req.headers.origin && req.headers.origin !== "http://" + host)
+      return reply(res, 403, { error: "限本机或指定局域网地址使用" });
+    const url = req.url?.split("?")[0];
+    if (!mount && req.method === "GET" && url === "/join" && req.socket.remoteAddress === "127.0.0.1") {
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+      res.end(lobby(addresses, req.socket.localPort, lan));
+      return;
+    }
+    if (req.method === "GET" && (url === "/" || url === "/index.html")) {
+      res.setHeader("ETag", tag);
+      res.setHeader("Vary", "Accept-Encoding");
+      res.setHeader("Cache-Control", "private, no-cache");
+      if (req.headers["if-none-match"] === tag) {
+        res.writeHead(304);
+        res.end();
+        return;
+      }
+      const compress = /(?:^|,)\s*gzip\s*(?:,|$)/i.test(req.headers["accept-encoding"] || "");
+      const body = compress ? zipped : web;
+      if (compress) res.setHeader("Content-Encoding", "gzip");
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Content-Length": body.length });
+      res.end(body);
+      return;
+    }
+    if (req.method === "GET" && url === "/health") return reply(res, 200, { ok: true });
+    if (req.method === "GET" && url && /^\/invite\/\d{6}$/.test(url)) {
+      const code = url.slice(8);
+      const address = mount || "http://" + (req.socket.remoteAddress === "127.0.0.1" && addresses.length ? addresses[0] : host);
+      const link = address + "/#team=" + code;
+      const qr = qrcode_default(0, "M");
+      qr.addData(link);
+      qr.make();
+      return reply(res, 200, {
+        link,
+        local: /^http:\/\/(?:127\.0\.0\.1|localhost)(?:[:/]|$)/.test(link),
+        qr: "data:image/svg+xml;base64," + Buffer.from(qr.createSvgTag({ cellSize: 8, margin: 32, scalable: true })).toString("base64")
+      });
+    }
+    if (req.method !== "POST" || url !== "/api" && url !== "/events")
+      return reply(res, 404, { error: "无此页面" });
+    if (req.headers["content-type"]?.split(";")[0] !== "application/json")
+      return reply(res, 415, { error: "请求格式错误" });
+    let size = 0;
+    const chunks = [];
+    for await (const chunk of req) {
+      size += chunk.length;
+      if (size > 8192) return reply(res, 413, { error: "请求过长" });
+      chunks.push(chunk);
+    }
+    let input;
+    try {
+      input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    } catch {
+      return reply(res, 400, { error: "请求无法解析" });
+    }
+    try {
+      const auth = req.headers.authorization;
+      if (url === "/events") {
+        if (!auth) return reply(res, 401, { error: "请先进入学院" });
+        return live.wait(identify(auth), input?.since, res);
+      }
+      const key = typeof input?.receipt === "string" && /^[a-f0-9]{32}$/.test(input.receipt) ? hash((auth || req.socket.remoteAddress || "") + "|" + JSON.stringify(input)) : "";
+      const replay = key ? recent.get(key) : null;
+      if (replay && replay.until > Date.now()) {
+        res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(replay.body);
+        return;
+      }
+      const result = transact(input?.cmd, input?.serial, auth);
+      if (key && (result.token || input.cmd.k !== "sync")) {
+        if (recent.size >= 384) recent.delete(recent.keys().next().value);
+        recent.set(key, { body: JSON.stringify(result), until: Date.now() + 3e4 });
+      }
+      reply(res, 200, result);
+    } catch (e) {
+      const err = e instanceof Error && /^[\u3400-\u9fff]/.test(e.message) ? e.message : "指令无效，请重新同步";
+      reply(res, 400, { error: err });
+    }
   }
-  if (req.method === "GET" && (url === "/" || url === "/index.html")) {
-    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    res.end(web);
-    return;
-  }
-  if (req.method === "GET" && url === "/health") return reply(res, 200, { ok: true });
-  if (req.method !== "POST" || url !== "/api") return reply(res, 404, { error: "无此页面" });
-  if (req.headers["content-type"]?.split(";")[0] !== "application/json") return reply(res, 415, { error: "请求格式错误" });
-  let size = 0;
-  const chunks = [];
-  for await (const chunk of req) {
-    size += chunk.length;
-    if (size > 8192) return reply(res, 413, { error: "请求过长" });
-    chunks.push(chunk);
-  }
-  let input;
-  try {
-    input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  } catch {
-    return reply(res, 400, { error: "请求无法解析" });
-  }
-  try {
-    const result = transact(input?.cmd, input?.serial, req.headers.authorization);
-    reply(res, 200, result);
-  } catch (e) {
-    const err = e instanceof Error && /^[\u3400-\u9fff]/.test(e.message) ? e.message : "指令无效，请重新同步";
-    reply(res, 400, { error: err });
-  }
-}
-for (const name of hosts) if (name !== "localhost") {
-  const server = (0, import_node_http.createServer)((req, res) => {
+  const serverFor = () => (0, import_node_http.createServer)((req, res) => {
     handle(req, res).catch(() => {
-      if (!res.headersSent) reply(res, 500, { error: "测试服繁忙" });
+      if (!res.headersSent) reply(res, 500, { error: "联机服务繁忙" });
     });
   });
-  server.on("error", (e) => {
-    console.error("启动失败", name, e.code);
-    if (name === "127.0.0.1") process.exit(1);
-  });
-  server.listen(port, name, () => {
-    const addr = server.address();
-    const actualPort = typeof addr === "object" && addr ? addr.port : port;
-    if (name !== "127.0.0.1") addresses.push(name + ":" + actualPort);
-    console.log("鹅堡学院  http://" + name + ":" + actualPort + "/");
-    if (lan && name === "127.0.0.1") console.log("手机扫码入口  http://127.0.0.1:" + actualPort + "/join");
-    if (flags.includes("--open") && name === "127.0.0.1" && process.platform === "win32") {
-      const address = "http://127.0.0.1:" + actualPort + (lan ? "/join" : "/");
-      setTimeout(() => {
-        const browser = (0, import_node_child_process.spawn)("explorer.exe", [address], { windowsHide: true, detached: true, stdio: "ignore" });
-        browser.on("error", () => console.log("请在浏览器打开 " + address));
-        browser.unref();
-      }, 250);
+  if (mount)
+    return {
+      server: serverFor(),
+      classrooms: live.classrooms,
+      occupied: live.occupied,
+      stop: () => {
+        live.close();
+        clearInterval(cleanup);
+        db.close();
+      }
+    };
+  for (const name of hosts)
+    if (name !== "localhost") {
+      const server = serverFor();
+      server.on("error", (e) => {
+        console.error("启动失败", name, e.code);
+        if (name === "127.0.0.1") process.exit(1);
+      });
+      server.listen(port, name, () => {
+        const addr = server.address();
+        const actualPort = typeof addr === "object" && addr ? addr.port : port;
+        if (name !== "127.0.0.1") addresses.push(name + ":" + actualPort);
+        console.log("鹅堡学院  http://" + name + ":" + actualPort + "/");
+        if (lan && name === "127.0.0.1") console.log("手机扫码入口  http://127.0.0.1:" + actualPort + "/join");
+        if (flags.includes("--open") && name === "127.0.0.1" && process.platform === "win32") {
+          const address = "http://127.0.0.1:" + actualPort + (lan ? "/join" : "/");
+          setTimeout(() => {
+            const browser = (0, import_node_child_process.spawn)("explorer.exe", [address], {
+              windowsHide: true,
+              detached: true,
+              stdio: "ignore"
+            });
+            browser.on("error", () => console.log("请在浏览器打开 " + address));
+            browser.unref();
+          }, 250);
+        }
+      });
     }
-  });
 }
+if (require.main === module) school();
+// Annotate the CommonJS export names for ESM import in node:
+0 && (module.exports = {
+  school
+});
