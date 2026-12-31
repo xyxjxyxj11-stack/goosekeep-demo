@@ -1,6 +1,10 @@
-# 鹅堡学院 0.6.0 部署指南
+# 鹅堡学院 0.7.0 部署指南
 
 [在线试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/) · [热气球巡游](https://xyxjxyxj11-stack.github.io/goosekeep-demo/?tour=1) · [玩法与工程说明](README.md)
+
+## 三款游戏共用的局域网入口
+
+[联机教室](https://github.com/xyxjxyxj11-stack/northport-demo/tree/v3.6.0/classroom)整合了组队邀请、房间人数与投屏。独立运行本项目时使用原来的数据目录。若需在联机教室延续已有进度，先停服备份，再用环境变量 `GOOSE_DATA` 指向该目录。同一目录只启动一个服务。
 
 ## 先选交付目标
 
