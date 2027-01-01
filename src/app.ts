@@ -15,7 +15,7 @@ export interface Engine{
   preference(name:string,value?:string):string
   announce(text:string):void
 }
-export type Page='more'|'help'|'profile'|'profiles'|'appearance'|'privacy'|'blocks'|'settings'|'study'|'units'|'wrong'|'quiz'|'feedback'|'library'|'piece'|'team'|'teamNew'|'teamLeave'|'raidList'|'opponents'|'pad'|'reports'|'defender'|'feedbackForm'|'info'|'prank'|'prankView'|'camp'|'result'|'trap'|'flag'|'tools'|'discard'|'tasks'|'goal'|'withdraw'
+export type Page='friends'|'more'|'help'|'profile'|'profiles'|'appearance'|'privacy'|'blocks'|'settings'|'study'|'units'|'wrong'|'quiz'|'feedback'|'library'|'piece'|'team'|'teamNew'|'teamLeave'|'raidList'|'opponents'|'pad'|'reports'|'defender'|'feedbackForm'|'info'|'prank'|'prankView'|'camp'|'result'|'trap'|'flag'|'tools'|'discard'|'tasks'|'goal'|'withdraw'
 export type Modal=Popup&{page:Page;confirmSkip?:{scroll:number}}
 type Editor={recommend?:number;b:string;prev:string[];tool:string;sel:number;version:number;origin:string;preview:boolean}
 type Drag={start:Pt;startScroll:number;label:string;tile:number;last:number;orig:Pt;before:string;angle:number;tilt:number;spin:boolean;kind:'tap'|'orbit'|'scroll'|'map'|'pan'|'edit'|'pinch'|'no'}
@@ -89,6 +89,7 @@ export class App {
   t=Date.now()
   lastDraw=0
   lastSync=0
+  friends?:import('./friends').Friends
   teamInvite=''
   offerTeam(){
     if(!this.teamInvite||!this.view||this.busy||!this.home||this.modal||this.drag||this.me.quiz)return
@@ -191,7 +192,7 @@ export class App {
     this.busy=true;this.dirty=true
     const prior=this.view?.me,old=prior?.raid,quiz=prior?.quiz
     try{
-      const v=await this.client.send(cmd)
+      const v=await (this.friends?.action(cmd)??this.client.send(cmd))
       this.view=v;this.error='';this.lastSync=Date.now()
       if(v.notice)this.say(v.notice)
       if(cmd.k==='sync'){
@@ -269,6 +270,7 @@ export class App {
     }
   }
   finish(){
+    if(this.friends?.attacking&&this.raid?.stars){void this.send({k:'finish',prank:0});return}
     if(this.raid?.stars){this.praline=1;this.navigate('prank')}
     else this.navigate('withdraw')
   }
@@ -457,6 +459,7 @@ export class App {
   }
   key(key:string){
     if(this.busy)return
+    if(this.page==='friends'&&this.friends?.typing)this.friends.keypress(key)
     if(this.page==='pad'){
       if(/^\d$/.test(key))this.digits=(this.digits+key).slice(0,6)
       if(key==='Backspace')this.digits=this.digits.slice(0,-1)
@@ -478,6 +481,7 @@ export class App {
   update(t=Date.now()){
     if(!this.f)return false
     if(this.teamInvite)this.offerTeam()
+    if(this.friends?.pending)this.friends.offer()
     this.t=t
     if(this.motion&&t-this.motion.start>=this.motion.duration){
       const old=this.motion.old;this.motion=null;this.checkRaid(old);this.dirty=true

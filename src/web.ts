@@ -1,3 +1,4 @@
+import {Friends} from './friends'
 import {App,frame} from './app'
 import {Landscape} from './ui/diorama'
 import {offline,Storage} from './client'
@@ -29,7 +30,8 @@ async function start(){
   const p=new Ink(ctx,images)
   p.landscape=new Landscape(document.createElement('canvas'))
   const network=PAGES_DEMO?null:await classroom(store)
-  const client=network?.client||offline(store)
+  const local=offline(store)
+  const client=network?.client||local
   const motion=window.matchMedia?.('(prefers-reduced-motion: reduce)')
   const g=new App(p,{
     client,sound:audio(),get reduceMotion(){return !!motion?.matches},
@@ -41,6 +43,7 @@ async function start(){
     }
   })
   network?.bind(g)
+  if(PAGES_DEMO&&/^https?:$/.test(location.protocol))g.friends=new Friends(g,local)
   motion?.addEventListener?.('change',()=>g.live())
   function resize(){
     const a=document.getElementById('safe')!.getBoundingClientRect()

@@ -176,6 +176,7 @@ function homeHud(g:App){
     if(scale>.52&&room&&showCrest)crest(p,cx,sideY+3,scale,'鹅堡学院')
   }
   sideButton(g,L+margin,sideY,sideW,sideH,19,'更多',()=>g.navigate('more'),me.notices.length)
+  if(g.friends)sideButton(g,L+margin,sideY+sideH+8,sideW,sideH,22,'联机',()=>g.friends!.show())
   if(g.three)sideButton(g,R-sideW-margin,sideY,sideW,sideH,51,'观景',()=>g.showVista(true))
   dockButtons(g)
 }

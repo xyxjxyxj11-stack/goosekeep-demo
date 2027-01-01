@@ -1,3 +1,4 @@
+import './friends.test'
 import './route.test'
 import './path-fx.test'
 import './raid-fx.test'

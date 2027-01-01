@@ -1,6 +1,6 @@
-# 鹅堡学院 · 0.7.0
+# 鹅堡学院 · 0.8.0
 
-[历代试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/versions/) · [上一版 v0.6.0](https://xyxjxyxj11-stack.github.io/goosekeep-demo/versions/v0.6.0/)
+[历代试玩](https://xyxjxyxj11-stack.github.io/goosekeep-demo/versions/) · [上一版 v0.7.0](https://xyxjxyxj11-stack.github.io/goosekeep-demo/versions/v0.7.0/)
 
 建造时，光圈标出将要放下建筑的地块。出征时，沿着高亮路线看下一个停靠点。机关触发和答题结算都有独立的视觉反馈。选中目标后先看步数、机关和下一个停靠点，点出发才移动。两条路一样长时也能看清途中的差别。
 
@@ -8,9 +8,19 @@
 
 一款免费、无广告、无内购的建城策略游戏。你是鹅堡的城主。用自己的 A Level 科目解题、造城，找同学的真金库，或三人一起抢救一份快要交不出来的小组作业。
 
-**先双击 [dist/index.html](dist/index.html) 即可玩。** 不用注册或安装依赖。想和同学各用一台设备，按下方「同一局域网」操作。也有[纯文本试玩指南](dist/PLAY.txt)和[单独的题库审校页](review/index.html)。
+**先双击 [dist/index.html](dist/index.html) 即可玩。** 不用注册或安装依赖。与同学联机请打开网页或使用教室版。也有[纯文本试玩指南](dist/PLAY.txt)和[单独的题库审校页](review/index.html)。
 
 ![鹅堡学院桌面主城实跑截图](docs/desktop-home.png)
+
+## 好友联机
+
+在[网页](https://xyxjxyxj11-stack.github.io/goosekeep-demo/)主城点「联机」。一人建房，其他人在同一款游戏中点「输入房间码」或扫码。可以分别用学校 Wi-Fi 和手机流量。
+
+- **双人攻城**　双方都点「同意并准备」才交换本局城图和星数，同时攻城。仅作切磋，不扣金币，不变更原来的攻防设置。
+- **三人分工**　三人各答对一题即可通关，顺序不限。每人获得 60 金币、50 经验和副本图纸。
+- **三人接力**　按入房顺序交棒。近路的第二棒需做进阶题，每人奖励 95 金币，绕路奖励 75 金币，均有 50 经验和副本图纸。
+
+选科与当局作答会传给三人小队的房主核对。资料、错题与本机存档由各自设备保管。实时房请等到结算再关闭，跨天的异步任务仍用「更多 → 小队」或教室版。
 
 ## 环岛飞行
 
@@ -139,7 +149,7 @@ pnpm.cmd run verify
 | `pnpm.cmd run smoke` | 浏览器操作、联机、微信接口模拟和审校页检查 |
 | `pnpm.cmd run art` | 修改模型后，用支持 WebGL 的 Chrome 或 Edge 重绘图标、岛屿和海面 |
 | `pnpm.cmd run models` | 从几何数据导出两个可编辑的 GLB 文件 |
-| `pnpm.cmd run pages` | 构建只含单机试玩内容的静态网页，输出到 release/pages |
+| `pnpm.cmd run pages` | 构建可单机游玩和加入好友房的静态网页，输出到 release/pages |
 | `pnpm.cmd run test:pages` | 在本机测试静态子路径、开库、重载读档。可设置 GOOSE_OLD_DEMO 指向旧版网页以测试升级 |
 | `pnpm.cmd run test:3d` | 构建 pages 后检查模型、热气球、旋转点选、双指缩放、昼夜、图形恢复、未完战局及省电模式 |
 

@@ -53,8 +53,8 @@ export function camp(g:App){
   const q=new TouchPanel(p,f,r.stars?'战果已保留':'冒险结束',r.stars?27:30,()=>g.close(),448)
   q.row(71,(x,y,w,h)=>p.stars(x+w/2,y+h/2,57,r.stars))
   q.para(r.end||'战果已记录',ink,17,true,true)
-  q.para(r.stars?'结算后可在战报中回放路线。':'下次先侦察，答对可多得 2 点行动力。',sub,15,false,true)
-  q.footer([r.stars?'领取奖励':'返回主城',()=>r.stars?g.finish():g.send({k:'finish',prank:0}),'honey',29])
+  q.para(g.friends?.attacking?'本局切磋不扣金币。':r.stars?'结算后可在战报中回放路线。':'下次先侦察，答对可多得 2 点行动力。',sub,15,false,true)
+  q.footer([g.friends?.attacking?'查看比分':r.stars?'领取奖励':'返回主城',()=>r.stars?g.finish():g.send({k:'finish',prank:0}),'honey',29])
   return q
 }
 

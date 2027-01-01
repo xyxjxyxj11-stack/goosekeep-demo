@@ -1,11 +1,13 @@
-import { emptyRealm,execute,register } from './core/game'
-import { Client, Cmd, identity, Realm, View } from './core/model'
+import { emptyRealm,execute,register,gradeLive,finishLive } from './core/game'
+import { Client, Cmd, identity, Realm, View, Mode, Team } from './core/model'
 export interface Storage {
   read(key:string):string
   write(key:string,value:string):void
 }
 const localKey='goosekeep.v1.local'
-type Save={db:Realm;active:string}
+type Save={db:Realm;active:string;paid?:string[]}
+type Entry={kind:'grade';q:import('./core/questions').Solution;choice:number}|{kind:'clear';ticket:string;mode:Mode;route:Team['route']}
+export type LocalClient=Client & {record:(event:Entry)=>View}
 function context(){return {now:Date.now(),seed:Math.floor(Math.random()*0x100000000)}}
 function read(store:Storage):Save{
   const text=store.read(localKey)
@@ -15,7 +17,7 @@ function read(store:Storage):Save{
   if(save?.db?.schema!==1||!save.db.players[save.active])throw Error('存档格式无法识别，原数据已保留')
   return save
 }
-export function offline(store:Storage):Client{
+export function offline(store:Storage):LocalClient{
   let id='',serial=-1
   function play(cmd:Cmd,select?:string):View{
     const save=read(store),{db}=save,ctx=context()
@@ -36,7 +38,25 @@ export function offline(store:Storage):Client{
     id=v.me.id;serial=v.me.serial
     return v
   }
-  return {mode:'offline',send:async cmd=>play(cmd),profiles:()=>Object.values(read(store).db.players).map(identity),
+  function record(event:Entry){
+    const save=read(store),p=save.db.players[id],ctx=context()
+    if(save.active!==id||!p||p.serial!==serial)throw Error('其他窗口更新了存档，请刷新')
+    const v=execute(save.db,id,{k:'sync'},ctx)
+    if(event.kind==='clear'){
+      if(save.paid?.includes(event.ticket))return play({k:'sync'})
+      finishLive(p,event.mode,event.route)
+      save.paid=[event.ticket,...(save.paid||[])].slice(0,48)
+    }else v.verdict=gradeLive(save.db,p,event.q,event.choice,ctx)
+    p.serial++;p.savedAt=ctx.now
+    const next=execute(save.db,id,{k:'sync'},ctx)
+    next.verdict=v.verdict
+    next.offline=Object.values(save.db.players).map(identity)
+    next.availableTeams=Object.values(save.db.teams).filter(t=>t.members.includes(null)&&!t.members.some(m=>m?.id===id))
+    store.write(localKey,JSON.stringify(save))
+    serial=p.serial
+    return next
+  }
+  return {mode:'offline',record,send:async cmd=>play(cmd),profiles:()=>Object.values(read(store).db.players).map(identity),
     switch:async (next='')=>play({k:'sync'},next)}
 }
 type Reply={error?:string;view?:View;token?:string}

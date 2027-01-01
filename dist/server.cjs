@@ -6737,7 +6737,7 @@ function openQuestion(db, p, cmd, ctx) {
   p.recent = p.recent.slice(0, 48);
   p.quiz = { purpose, q, ...extra };
 }
-function respond(db, p, question, choice, ctx) {
+function respond(db, p, question, choice, ctx, live = false) {
   const session = p.quiz;
   insist(session && session.q.id === question, "题目已更新，请刷新");
   const { q, purpose } = session;
@@ -6767,6 +6767,8 @@ function respond(db, p, question, choice, ctx) {
         award(p, t);
         reward.push("解锁" + pieces[t].name);
       } else reward.push("图纸进度 1/2");
+    } else if (purpose === "team" && live) {
+      reward.push("已提交小队任务");
     } else if (purpose === "team") {
       insist(p.team === session.room, "队伍已经变化");
       reward.push(teamPass(db, p, ctx));

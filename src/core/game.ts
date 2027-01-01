@@ -152,7 +152,7 @@ function openQuestion(db:Realm,p:Player,cmd:Extract<Cmd,{k:'ask'}>,ctx:Context){
   p.quiz={purpose,q,...extra}
 }
 
-function respond(db:Realm,p:Player,question:string,choice:number,ctx:Context):Verdict{
+function respond(db:Realm,p:Player,question:string,choice:number,ctx:Context,live=false):Verdict{
   const session=p.quiz
   insist(session&&session.q.id===question,'题目已更新，请刷新')
   const {q,purpose}=session
@@ -175,6 +175,8 @@ function respond(db:Realm,p:Player,question:string,choice:number,ctx:Context):Ve
       p.progress[t]=(p.progress[t]||0)+1
       if(p.progress[t]>=2){award(p,t);reward.push('解锁'+pieces[t].name)}
       else reward.push('图纸进度 1/2')
+    }else if(purpose==='team'&&live){
+      reward.push('已提交小队任务')
     }else if(purpose==='team'){
       insist(p.team===session.room,'队伍已经变化')
       reward.push(teamPass(db,p,ctx))
@@ -193,6 +195,24 @@ function respond(db:Realm,p:Player,question:string,choice:number,ctx:Context):Ve
     reward.push(p.raid.events[p.raid.events.length-1].note)
   }
   return {good,key:q.key,chosen:choice,why:q.why,quiz:publicQuestion(q),reward:reward.join(' · ')}
+}
+// Live rooms never introduce remote profiles into the local realm. Record
+// this device's actual question through the same grading path as solo play.
+// These helpers are not wire commands and cannot be invoked by LAN requests.
+export function gradeLive(db:Realm,p:Player,q:Solution,choice:number,ctx:Context){
+  insist(!p.quiz&&!p.raid,'请先结束当前任务')
+  p.quiz={purpose:'team',q}
+  const result=respond(db,p,q.id,choice,ctx,true)
+  p.recent=[q.source.split(':').slice(0,2).join(':'),...p.recent].slice(0,48)
+  return result
+}
+export function finishLive(p:Player,mode:Mode,route:Team['route']){
+  insist(mode==='split'||mode==='relay'&&(route==='short'||route==='long'),'小队状态异常')
+  const amount=mode==='relay'?(route==='short'?95:75):60
+  p.gold+=amount;p.xp+=50
+  const loot=teamInfo[mode].reward
+  award(p,loot)
+  notify(p,teamInfo[mode].title+'通关！已收到 '+pieces[loot].name)
 }
 function summary(p:Player,db:Realm,prank:number,now:number):Report{
   const r=p.raid

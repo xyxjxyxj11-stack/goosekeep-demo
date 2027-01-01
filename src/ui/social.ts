@@ -9,6 +9,7 @@ function team(g:App){
   const q=new TouchPanel(p,f,t?teamInfo[t.mode].title:'三人小队',22,()=>g.close(),516)
   const identity:Action=['切换城主',()=>g.navigate('profiles'),'paper']
   if(!t){
+    if(g.friends)q.actions([['好友联机',()=>g.friends!.show(),'teal',22]])
     const last=me.lastTeam
     if(last){
       const done=teamInfo[last.mode]
@@ -116,4 +117,4 @@ function pad(g:App){
   q.footer([join?'加入小队':'查找城主',g.digits.length===6?submit:undefined,'teal'])
   return q
 }
-export const social={team,teamNew,teamLeave,pad}
+export const social={team,teamNew,teamLeave,pad,friends:(g:App)=>g.friends!.draw()}
